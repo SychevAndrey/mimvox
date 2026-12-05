@@ -1,5 +1,6 @@
 """Host memory guard: a Windows Job Object caps the commit of the engine and its workers; on Linux a systemd scope caps
-their RAM, without swap, so a model that does not fit is stopped alone instead of slowing the computer down.
+their RAM, without swap, so a model that does not fit is stopped alone instead of slowing the computer down. macOS has
+no such limit for an unprivileged process, so a watcher thread stops the largest worker when Mimvox outgrows its cap.
 
 Under WDDM every GPU allocation is charged to commit too (measured: 2 GB of VRAM commits 3.6 GB), so the cap comes
 from the system commit limit, not from the RAM.
@@ -14,6 +15,8 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -27,8 +30,16 @@ LINUX_OOM_SCORE_ADJ = 500  # raising it needs no privileges
 SCOPED = "MIMVOX_MEMORY_SCOPE"
 # Exit codes of a Windows process whose allocation failed in native code (measured: VoxCPM2 under the job cap).
 WIN_ALLOC_CRASH = {0xC0000005, 0xC0000017, 0xC0000409}
+# Measured on a 24 GB Mac: swap began with 3.9 GB not in use (file cache the desktop still needs).
+MAC_RESERVE_SHARE = 0.16
+MAC_WATCH_S = 0.2
+MAC_SWAP_HARD = 2**29
+MAC_PRESSURE_WARN = 2
+# Measured: the GPU memory of a stopped worker came back over 1.3 s; until then it looks like other programs' memory.
+MAC_SETTLE_S = 2.0
 
 _job: dict[str, object] = {}
+_wake = threading.Event()
 
 
 def enter_scope() -> None:
@@ -54,6 +65,8 @@ def setup() -> None:
             _setup_windows()
         elif sys.platform.startswith("linux"):
             _setup_linux()
+        elif sys.platform == "darwin":
+            _setup_darwin()
     except Exception:
         log.exception("could not set up the memory guard")
 
@@ -61,6 +74,9 @@ def setup() -> None:
 def refresh() -> None:
     if "cgroup" in _job:
         _refresh_linux()
+        return
+    if "kills" in _job:
+        _refresh_darwin()
         return
     if "handle" not in _job or os.environ.get("MIMVOX_RAM_LIMIT_GB"):
         return
@@ -82,6 +98,8 @@ def refresh() -> None:
 
 
 def peak_gb() -> float | None:
+    if "kills" in _job:
+        return float(_job.get("peak", 0)) / 2**30
     info = _query()
     return None if info is None else info.PeakJobMemoryUsed / 2**30
 
@@ -95,6 +113,9 @@ def mark() -> int:
     """Taken when a worker starts; ``ran_out`` compares against it."""
     if "cgroup" in _job:
         return _oom_kills()
+    if "kills" in _job:
+        _wake.set()
+        return int(_job["kills"])
     peak = peak_gb()
     return 0 if peak is None else int(peak * 2**30)
 
@@ -110,6 +131,10 @@ def ran_out(since: int, code: int | None) -> bool:
         if peak is None or peak * 2**30 < 0.97 * float(_job["limit"]):
             return False
         return peak * 2**30 > since or (code is not None and code & 0xFFFFFFFF in WIN_ALLOC_CRASH)
+    if sys.platform == "darwin" and "kills" in _job:
+        if code != -signal.SIGKILL:
+            return False
+        return int(_job["kills"]) > since or _pressure() >= MAC_PRESSURE_WARN
     return False
 
 
@@ -365,11 +390,11 @@ def _setup_windows() -> None:
         )
 
 
-def _limit_bytes(commit_limit: int, others: int) -> int:
+def _limit_bytes(commit_limit: int, others: int, share: float = RESERVE_SHARE) -> int:
     override = os.environ.get("MIMVOX_RAM_LIMIT_GB")
     if override:
         return int(float(override) * 2**30)
-    reserve = max(RESERVE_MIN_GB * 2**30, RESERVE_SHARE * commit_limit)
+    reserve = max(RESERVE_MIN_GB * 2**30, share * commit_limit)
     return int(max(2**30, commit_limit - others - reserve))
 
 
@@ -456,3 +481,165 @@ def _setup_linux() -> None:
         return
     path.write_text(str(LINUX_OOM_SCORE_ADJ), encoding="ascii")
     log.info("OOM score raised to %d: Mimvox is stopped first if memory runs out", LINUX_OOM_SCORE_ADJ)
+
+
+@functools.cache
+def _darwin() -> Any:
+    import ctypes
+
+    class VmStats(ctypes.Structure):
+        _fields_ = [
+            *[(n, ctypes.c_uint32) for n in ("free", "active", "inactive", "wire")],
+            *[
+                (n, ctypes.c_uint64)
+                for n in ("zero_fill", "reactivations", "pageins", "pageouts", "faults", "cow_faults", "lookups")
+            ],
+            *[(n, ctypes.c_uint64) for n in ("hits", "purges")],
+            *[(n, ctypes.c_uint32) for n in ("purgeable", "speculative")],
+            *[(n, ctypes.c_uint64) for n in ("decompressions", "compressions", "swapins", "swapouts")],
+            *[(n, ctypes.c_uint32) for n in ("compressor", "throttled", "external", "internal")],
+            ("total_uncompressed", ctypes.c_uint64),
+        ]
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mach_host_self.restype = ctypes.c_uint32
+    libc.host_statistics64.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    libc.sysctlbyname.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+    proc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+    proc.proc_listchildpids.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+    proc.proc_pid_rusage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+    host = libc.mach_host_self()  # each call adds a reference to the port: take it once
+    return ctypes, libc, proc, VmStats, host
+
+
+def _vm() -> Any:
+    ctypes, libc, _, vm_stats, host = _darwin()
+    stats = vm_stats()
+    count = ctypes.c_uint32(ctypes.sizeof(stats) // 4)
+    if libc.host_statistics64(host, 4, ctypes.byref(stats), ctypes.byref(count)) != 0:
+        raise OSError("host_statistics64 failed")
+    return stats
+
+
+def _sysctl_int(name: str) -> int:
+    ctypes, libc, _, _, _ = _darwin()
+    value = ctypes.c_int64(0)
+    size = ctypes.c_size_t(ctypes.sizeof(value))
+    if libc.sysctlbyname(name.encode(), ctypes.byref(value), ctypes.byref(size), None, 0) != 0:
+        raise OSError(ctypes.get_errno(), f"sysctl {name} failed")
+    return value.value
+
+
+def _pressure() -> int:
+    """1 normal, 2 warning, 4 critical."""
+    try:
+        return _sysctl_int("kern.memorystatus_vm_pressure_level")
+    except OSError:
+        return 1
+
+
+def _children() -> list[int]:
+    ctypes, _, proc, _, _ = _darwin()
+    pids = (ctypes.c_int * 256)()
+    n = proc.proc_listchildpids(os.getpid(), pids, ctypes.sizeof(pids))
+    return [p for p in pids[: max(0, n)] if p > 0]
+
+
+def _footprint(pid: int) -> int:
+    """The memory the system charges to ``pid``, GPU buffers and compressed pages included; 0 once it has gone."""
+    ctypes, _, proc, _, _ = _darwin()
+    info = (ctypes.c_uint64 * 32)()  # rusage_info_v0: the 16-byte uuid, then phys_footprint at index 9
+    if proc.proc_pid_rusage(pid, 0, info) != 0:
+        return 0
+    return int(info[9])
+
+
+def _page() -> int:
+    return os.sysconf("SC_PAGESIZE")
+
+
+def _refresh_darwin() -> None:
+    try:
+        total = _sysctl_int("hw.memsize")
+        vm = _vm()
+        used = (vm.internal - vm.purgeable + vm.wire + vm.compressor) * _page()
+        pids = _children()
+        _seen(pids)
+        ours = _footprint(os.getpid()) + sum(_footprint(p) for p in pids)
+        others = max(0, used - ours)
+        limit = _limit_bytes(total, others, MAC_RESERVE_SHARE)
+        old = int(_job.get("limit") or 0)
+        if time.monotonic() < float(_job.get("settle", 0)):
+            limit = max(limit, old)
+        _job.update(limit=limit, swapouts=vm.swapouts, ours=ours)
+        if abs(limit - old) >= 2**30:
+            log.info(
+                "memory cap now %.1f GB (other programs use %.1f GB of the %.1f GB of RAM)",
+                limit / 2**30,
+                others / 2**30,
+                total / 2**30,
+            )
+    except Exception:
+        log.debug("could not refresh the memory cap", exc_info=True)
+
+
+def _seen(pids: list[int]) -> None:
+    if set(_job.get("pids", ())) - set(pids):
+        _job["settle"] = time.monotonic() + MAC_SETTLE_S
+    _job["pids"] = pids
+
+
+def over_cap(ours: int, limit: int, swapped: int, grown: int, pressure: int) -> str | None:
+    """Why the largest worker must stop: Mimvox is over its cap, or its growth since the request began has the Mac
+    swapping."""
+    if ours > limit:
+        return f"Mimvox uses {ours / 2**30:.1f} GB, over its {limit / 2**30:.1f} GB cap"
+    if pressure >= MAC_PRESSURE_WARN and swapped > MAC_SWAP_HARD and grown > MAC_SWAP_HARD:
+        return f"the Mac swapped out {swapped / 2**30:.1f} GB while Mimvox grew by {grown / 2**30:.1f} GB"
+    return None
+
+
+def _watch_darwin() -> None:
+    # The kernel's memory pressure events (EVFILT_MEMORYSTATUS) never reached the engine or a 7 GB worker (measured),
+    # so the memory is sampled, and only while a worker runs.
+    while True:
+        _wake.clear()
+        pids = _children()
+        _seen(pids)
+        if not pids:
+            _wake.wait()
+            continue
+        try:
+            sizes = {p: _footprint(p) for p in pids}
+            ours = _footprint(os.getpid()) + sum(sizes.values())
+            _job["peak"] = max(ours, int(_job.get("peak", 0)))
+            vm = _vm()
+            why = over_cap(
+                ours,
+                int(_job["limit"]),
+                (vm.swapouts - int(_job["swapouts"])) * _page(),
+                ours - int(_job["ours"]),
+                _pressure(),
+            )
+            if why is not None:
+                pid = max(sizes, key=lambda p: sizes[p])
+                _job["kills"] = int(_job["kills"]) + 1
+                os.kill(pid, signal.SIGKILL)
+                _job.update(swapouts=vm.swapouts, ours=ours - sizes[pid])
+                log.warning("stopped pid %d (%.1f GB) for want of memory: %s", pid, sizes[pid] / 2**30, why)
+        except Exception:
+            log.debug("memory watch failed", exc_info=True)
+        time.sleep(MAC_WATCH_S)
+
+
+def _setup_darwin() -> None:
+    if "kills" in _job:
+        return
+    _job["kills"] = 0
+    _refresh_darwin()
+    threading.Thread(target=_watch_darwin, name="memory-watch", daemon=True).start()
+    log.info(
+        "memory cap for the engine and its workers: %.1f GB (%.1f GB of RAM)",
+        float(_job["limit"]) / 2**30,
+        _sysctl_int("hw.memsize") / 2**30,
+    )

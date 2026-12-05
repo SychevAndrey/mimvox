@@ -10,6 +10,10 @@
   now caps Mimvox's RAM without swap, so a model that does not fit is stopped alone instead of slowing the computer
   down or taking the app with it. Character voices and voice training say the same instead of "failed". Auto then
   speaks with another model until the one that did not fit is picked by name again.
+* **A model that does not fit on a Mac says so instead of slowing the Mac down:** macOS swapped a model that did not
+  fit (VoxCPM2 on a 24 GB Mac went into swap), and a model it stopped was started again and then reported as an
+  error. Now Mimvox caps its own RAM on a Mac, stops a model that outgrows it and says which model could not run, like
+  on Linux and Windows.
 * **Releases are checked on real computers first:** before a version is tagged, a fresh install runs on a Windows
   laptop with a 4 GB graphics card and a Debian computer without one, and each model is tried there.
 

@@ -79,7 +79,16 @@ The cap is the kernel's: on Linux the engine starts itself again in its own syst
 --scope`, no swap, `OOMPolicy=continue`), whose `memory.max` is the RAM less what other programs use and a reserve, so
 the kernel stops only the worker that outgrew it and the engine reads the kill from the scope's `memory.events`; on
 Windows a Job Object caps the commit. `MIMVOX_RAM_LIMIT_GB` sets the cap (tests). A client that does not know a code
-shows the message. As a last resort a job that crashes without reporting itself emits
+shows the message.
+
+On macOS no limit of the kernel is open to an unprivileged process (jetsam limits need root, `RLIMIT_AS` is far below
+the address space a process already reserves), so the engine enforces the cap itself: the RAM less what other programs
+use and a reserve of 16 % (on a 24 GB Mac swapping began with 3.9 GB unused), set before each request and not lowered
+for 2 s after a worker ends, while its GPU memory comes back. While a worker runs, a thread reads every 0.2 s what the
+engine and its workers use (`phys_footprint`, GPU memory included) and SIGKILLs the largest worker when that is over
+the cap, or when the Mac has swapped out more than 0.5 GB while Mimvox grew by as much since the request began. A
+worker it stopped, or one the system killed at the memory pressure warning, counts as out of memory like a kill on
+Linux. The graphics card shares the RAM, so an MPS out-of-memory error says "not enough free RAM" too. As a last resort a job that crashes without reporting itself emits
 `job.error {"code":"internal","message","detail"?}`.
 
 `message` is one plain sentence for a person, with no exception names, file paths or tool output. Those go in the
