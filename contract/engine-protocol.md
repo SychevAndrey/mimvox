@@ -81,14 +81,17 @@ the kernel stops only the worker that outgrew it and the engine reads the kill f
 Windows a Job Object caps the commit. `MIMVOX_RAM_LIMIT_GB` sets the cap (tests). A client that does not know a code
 shows the message.
 
-On macOS no limit of the kernel is open to an unprivileged process (jetsam limits need root, `RLIMIT_AS` is far below
-the address space a process already reserves), so the engine enforces the cap itself: the RAM less what other programs
-use and a reserve of 16 % (on a 24 GB Mac swapping began with 3.9 GB unused), set before each request and not lowered
-for 2 s after a worker ends, while its GPU memory comes back. While a worker runs, a thread reads every 0.2 s what the
-engine and its workers use (`phys_footprint`, GPU memory included) and SIGKILLs the largest worker when that is over
-the cap, or when the Mac has swapped out more than 0.5 GB while Mimvox grew by as much since the request began. A
-worker it stopped, or one the system killed at the memory pressure warning, counts as out of memory like a kill on
-Linux. The graphics card shares the RAM, so an MPS out-of-memory error says "not enough free RAM" too. As a last resort a job that crashes without reporting itself emits
+On macOS no kernel limit is open to an unprivileged process (jetsam limits need root, `RLIMIT_AS` is far below the
+address space a process already reserves), and the system's memory pressure events never reach the engine, so the engine
+reads the system's own pressure level (`kern.memorystatus_vm_pressure_level`) while a worker runs: every 0.02 s while
+Mimvox's footprint (`phys_footprint`, GPU memory included) rises, else every 0.2 s. When the level is "warning" or
+worse while that footprint is above its size when the current request began and still rising, the engine SIGKILLs the
+worker that grew most, which then counts as out of memory like a kill on Linux: the idle models release their memory,
+then stop, and the request runs again. The level stays at "warning" for seconds after memory is freed, so until it is
+normal again the next stop also waits until the share of available memory (`kern.memorystatus_level`) is as low as at
+the last one. Pressure that other programs cause while Mimvox does not grow stops nothing. There is no cap and no
+reserve, so the RAM sentence has no figure. The graphics card shares the RAM, so an MPS out-of-memory error says "not
+enough free RAM" too. As a last resort a job that crashes without reporting itself emits
 `job.error {"code":"internal","message","detail"?}`.
 
 `message` is one plain sentence for a person, with no exception names, file paths or tool output. Those go in the

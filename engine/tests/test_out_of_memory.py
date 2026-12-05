@@ -127,12 +127,26 @@ def test_macos_counts_only_a_kill_for_want_of_memory(monkeypatch):
     assert not memguard.ran_out(1, 1)
 
 
-def test_macos_stops_a_worker_over_the_cap_or_swapping_the_mac():
+def test_macos_stops_a_worker_only_under_pressure_while_mimvox_grows():
     gb = 2**30
-    assert memguard.over_cap(7 * gb, 6 * gb, 0, 0, 1) == "Mimvox uses 7.0 GB, over its 6.0 GB cap"
-    assert memguard.over_cap(5 * gb, 6 * gb, 0, 4 * gb, 4) is None
-    assert memguard.over_cap(5 * gb, 6 * gb, gb, 3 * gb, 2) == "the Mac swapped out 1.0 GB while Mimvox grew by 3.0 GB"
-    assert memguard.over_cap(5 * gb, 6 * gb, gb, 0, 2) is None
+    assert memguard.pressing(2, 6 * gb, 2 * gb, 5 * gb, 30, None)
+    assert memguard.pressing(4, 6 * gb, 2 * gb, 5 * gb, 30, None)
+    assert not memguard.pressing(1, 6 * gb, 2 * gb, 5 * gb, 30, None)
+    assert not memguard.pressing(2, 6 * gb, 6 * gb, 5 * gb, 30, None)
+    assert not memguard.pressing(4, 6 * gb, 2 * gb, 6 * gb, 30, None)
+
+
+def test_macos_waits_for_memory_as_short_as_at_the_last_stop():
+    gb = 2**30
+    assert not memguard.pressing(2, 6 * gb, 2 * gb, 5 * gb, 60, 30)
+    assert memguard.pressing(2, 6 * gb, 2 * gb, 5 * gb, 30, 30)
+    assert memguard.pressing(4, 6 * gb, 2 * gb, 5 * gb, 60, 30)
+
+
+def test_macos_stops_the_worker_that_grew_not_the_largest_idle_one():
+    gb = 2**30
+    assert memguard.grower({1: 12 * gb, 2: 3 * gb}, {1: 12 * gb}) == 2
+    assert memguard.grower({1: 12 * gb, 2: 3 * gb}, {1: 10 * gb, 2: 2 * gb}) == 1
 
 
 def test_mps_out_of_memory_is_named_as_ram(monkeypatch):
@@ -142,17 +156,16 @@ def test_mps_out_of_memory_is_named_as_ram(monkeypatch):
     )
     assert worker_kit.is_vram_error(exc)
     monkeypatch.setattr(workerproc, "SHARED_MEMORY", True)
-    monkeypatch.setattr(memguard, "cap_gb", lambda: 6.0)
+    monkeypatch.setattr(memguard, "cap_gb", lambda: None)
     assert workerproc.out_of_memory("VoxCPM2", "no_vram") == (
-        "VoxCPM2 cannot run now: there is not enough free RAM for it (Mimvox could use 6.0 GB). Close other programs, "
-        "or pick another model."
+        "VoxCPM2 cannot run now: there is not enough free RAM for it. Close other programs, or pick another model."
     )
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="the macOS memory watch")
-def test_macos_stops_a_worker_that_outgrows_the_cap(monkeypatch):
+def test_macos_stops_a_worker_that_grows_under_memory_pressure(monkeypatch):
     memguard.setup()
-    monkeypatch.setenv("MIMVOX_RAM_LIMIT_GB", "1")
+    monkeypatch.setattr(memguard, "_pressure", lambda: 2)
 
     async def main():
         client = _client("grow")
@@ -163,14 +176,10 @@ def test_macos_stops_a_worker_that_outgrows_the_cap(monkeypatch):
         finally:
             await client.close()
 
-    try:
-        err, alive = asyncio.run(main())
-    finally:
-        monkeypatch.delenv("MIMVOX_RAM_LIMIT_GB")
-        memguard.refresh()
+    err, alive = asyncio.run(main())
     assert err.code == "no_memory" and not alive
-    assert err.message.startswith(
-        "Chatterbox cannot run now: there is not enough free RAM for it (Mimvox could use 1.0"
+    assert err.message == (
+        "Chatterbox cannot run now: there is not enough free RAM for it. Close other programs, or pick another model."
     )
 
 
