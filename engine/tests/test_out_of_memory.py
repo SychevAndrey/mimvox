@@ -114,6 +114,7 @@ def test_windows_counts_a_crash_at_the_job_cap(monkeypatch):
     assert not memguard.ran_out(0, 3221225477)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no SIGKILL")
 def test_macos_counts_only_a_kill_for_want_of_memory(monkeypatch):
     monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="darwin"))
     monkeypatch.setitem(memguard._job, "kills", 2)
