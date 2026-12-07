@@ -1547,7 +1547,7 @@
   "formats.video_missing": "Ein Foto oder die Ergebnisdatei ist nicht mehr vorhanden.",
   "formats.exported_size": "{file} exportiert ({size})",
   "formats.exported": "{file} exportiert",
-  "formats.export_as_button": "Exportieren als…",
+  "formats.export_as_button": "Exportieren…",
   "formats.already_running": "Es läuft bereits ein Export.",
   "formats.no_engine_subtitles": "Die Engine läuft nicht, daher können die Untertitel noch nicht gespeichert werden.",
   "formats.already_there": "{file} ist dort bereits gespeichert",

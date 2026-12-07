@@ -5,6 +5,11 @@
 * **MCP lists the models:** the new `list_models` tool gives each installed voice-cloning model with its languages
   and the speech marks it uses. The book and re-speak tools say that marks work there too, and the tools call Redub
   Edit, as the app does.
+* **Switching the app language changes every text at once:** the recording cards load again in the new language, old
+  error lines go, and the setup steps show their names in the new language.
+* **Auto is back in Speak's model list in Ukrainian:** with HolosTTS installed, the list showed HolosTTS but not Auto.
+* **Texts keep away from the edges:** a recording part with a two-line title has room above and below, and the export
+  button on Speak's Results card stays inside the card in every language.
 
 ## 0.10.0
 

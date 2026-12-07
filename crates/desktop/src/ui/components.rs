@@ -437,7 +437,7 @@ impl Button {
             .radius(h / 2.0)
             .motion(motion::UI);
         if self.grow {
-            b = b.grow(1.0);
+            b = b.grow(1.0).min_w(0.0);
         }
         b = match self.kind {
             ButtonKind::Primary => accent_glass(p, b).hover(Color::WHITE.alpha(0.1)).press(Color::BLACK.alpha(0.1)),
@@ -465,7 +465,8 @@ impl Button {
             b = b.child(icon_el(g, h * 0.46, ink));
         }
         if !self.label.is_empty() {
-            b = b.child(text(self.label).font(fs).color(ink).a11y_hidden());
+            let label = text(self.label).font(fs).color(ink).a11y_hidden();
+            b = b.child(if self.grow { label.min_w(0.0).truncate() } else { label });
         }
         if let Some(t) = self.help {
             b = b.help(t);

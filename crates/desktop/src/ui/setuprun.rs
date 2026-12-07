@@ -209,6 +209,45 @@ fn unpack_uv(gz: &std::path::Path) -> Option<PathBuf> {
     Some(target)
 }
 
+impl Step {
+    /// Its name in the app's language (setup's own texts, by the step's id), so a language switch during a setup
+    /// renames it; else the label setup sent.
+    pub fn name(&self) -> String {
+        step_name(&self.id).unwrap_or_else(|| self.label.clone())
+    }
+}
+
+fn step_name(id: &str) -> Option<String> {
+    let model = |suffix: &str| {
+        id.strip_suffix(suffix).and_then(|m| match m {
+            "voxcpm" => Some("VoxCPM2"),
+            "chatterbox" => Some("Chatterbox"),
+            _ => None,
+        })
+    };
+    let (key, model) = match (model("_env"), model("_models")) {
+        (Some(m), _) => ("setup.step.clone_env".to_owned(), Some(m)),
+        (_, Some(m)) => ("setup.step.clone_models".to_owned(), Some(m)),
+        _ => (format!("setup.step.{id}"), None),
+    };
+    let text = engine_text(crate::i18n::lang().code(), &key)?;
+    Some(model.map_or_else(|| text.clone(), |m| text.replace("{model}", m)))
+}
+
+/// One of the engine's texts (`engine/src/mimvox_engine/locales`), which setup's step names come from.
+fn engine_text(code: &str, key: &str) -> Option<String> {
+    static TABLES: Mutex<Vec<(String, Option<Value>)>> = Mutex::new(Vec::new());
+    let mut tables = TABLES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !tables.iter().any(|(c, _)| c == code) {
+        let path = crate::engine::find_resources()
+            .map(|res| res.join("engine/src/mimvox_engine/locales").join(format!("{code}.json")));
+        let table = path.and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok());
+        tables.push((code.to_owned(), table));
+    }
+    let table = tables.iter().find(|(c, _)| c == code)?.1.as_ref()?;
+    table.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
 pub fn command(args: &[OsString]) -> Result<Command, String> {
     let res = crate::engine::find_resources()
         .ok_or("The app's setup files are missing (engine, tools). Reinstall Mimvox.")?;
@@ -647,7 +686,7 @@ pub fn panel(s: &AppState, p: Palette) -> El {
                 .gap(10.0)
                 .center_y()
                 .child(el().w(16.0).center().child(mark))
-                .child(text(st.label.clone()).font(ty::LABEL).color(color)),
+                .child(text(st.name()).font(ty::LABEL).color(color)),
         );
         if st.state == StepState::Failed && s.setup.phase != Phase::Finished(true) {
             let why = reason_sentence(st.kind.as_deref().unwrap_or("other"));
@@ -901,7 +940,7 @@ pub fn install_card(s: &AppState, p: Palette, id: &str, needed_for: &str) -> El 
     let this = s.setup.adding.as_deref() == Some(id);
     let mut info = col().grow(1.0).min_w(0.0).gap(4.0);
     let button: Option<El> = if running(s) && this {
-        let step = current(s).map(|st| st.label.clone()).unwrap_or_else(|| t("setup.starting"));
+        let step = current(s).map(Step::name).unwrap_or_else(|| t("setup.starting"));
         info = info
             .child(
                 text(tf("setup.card_installing", &[("name", &c.label()), ("step", &step)]))
@@ -1089,6 +1128,26 @@ pub fn missing_list(s: &AppState, p: Palette, except: &[&str]) -> Option<El> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn step_names_follow_the_app_language() {
+        crate::i18n::set_for_thread(crate::i18n::Lang::Uk);
+        let step = |id: &str| Step {
+            id: id.into(),
+            label: "from setup".into(),
+            state: StepState::Waiting,
+            kind: None,
+            gb: 0.0,
+            done: 0.0,
+            work: true,
+            written: None,
+        };
+        assert_eq!(step("chatterbox_env").name(), "Chatterbox: середовище");
+        assert_eq!(step("engine_env").name(), "Мовленнєвий рушій");
+        assert_eq!(step("remove_voxcpm").name(), "from setup");
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        assert_eq!(step("voxcpm_models").name(), "VoxCPM2: model");
+    }
 
     fn feed(s: &mut AppState, v: serde_json::Value) {
         on_line(s, format!("@@mimvox {v}"));

@@ -278,7 +278,7 @@ pub fn runtime_banner(s: &AppState, p: Palette) -> Option<El> {
         return None;
     }
     let (title, detail) = if running {
-        let step = setuprun::current(s).map(|st| st.label.clone()).unwrap_or_else(|| t("setup.starting"));
+        let step = setuprun::current(s).map(setuprun::Step::name).unwrap_or_else(|| t("setup.starting"));
         (tf("onboarding.updating", &[("step", &step)]), setuprun::status_line(s))
     } else if missing.is_some() {
         (t("onboarding.missing_title"), t("onboarding.missing_parts"))

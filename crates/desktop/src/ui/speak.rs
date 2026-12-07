@@ -1185,6 +1185,12 @@ fn model_row(s: &AppState, p: Palette) -> Option<El> {
     Some(c)
 }
 
+/// The Model menu's items: HolosTTS first when it is offered, then Auto and the installed models.
+fn model_ids(s: &AppState, code: &str) -> Vec<String> {
+    let holos = holos_offered(s, code).then(|| "holos".to_owned());
+    holos.into_iter().chain(["auto".to_owned()]).chain(s.shell.speech_models.iter().map(|m| m.id.clone())).collect()
+}
+
 pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
     if !s.speak.model_menu {
         return None;
@@ -1194,12 +1200,9 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         .key("speak-model-scrim")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .on_press(|s: &mut AppState| s.speak.model_menu = false);
-    let holos = holos_offered(s, &code);
     let chosen = if exact_ukrainian(s) { "holos".to_owned() } else { model_for(s, &code) };
-    let mut ids = if holos { vec!["holos".to_owned()] } else { vec!["auto".to_owned()] };
-    ids.extend(s.shell.speech_models.iter().map(|m| m.id.clone()));
     let mut list = col().w_full().gap(2.0);
-    for id in ids {
+    for id in model_ids(s, &code) {
         let on = chosen == id;
         let help = match id.as_str() {
             "auto" => auto_help(s),
@@ -2027,6 +2030,19 @@ mod text_tests {
     fn a_code_without_its_own_text_shows_the_engine_message() {
         let msg = "OmniVoice cannot run now: there is not enough free RAM for it. Close other programs, or pick another model.";
         assert_eq!(friendly_error(&EngineError::new("no_memory", msg)), msg);
+    }
+
+    #[test]
+    fn auto_stays_in_the_model_menu_beside_holos() {
+        let mut s = AppState::default();
+        scene_language_uk(&mut s);
+        demo_models(&mut s);
+        assert_eq!(model_ids(&s, "uk"), ["holos", "auto", "omnivoice", "voxcpm", "chatterbox"]);
+        s.speak.exact_stress = true;
+        pick_model(&mut s, "auto");
+        assert!(!s.speak.exact_stress);
+        assert_eq!(s.speak.model, "auto");
+        assert_eq!(model_ids(&s, "en")[0], "auto");
     }
 
     #[test]

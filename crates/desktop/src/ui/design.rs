@@ -148,7 +148,7 @@ pub struct DesignState {
     /// VoxCPM2 made a take since the engine started, so it is loaded.
     voxcpm_loaded: bool,
     name: TextEdit,
-    error: Option<String>,
+    pub(crate) error: Option<String>,
     /// What `settle` last read or wrote to settings.json; `None` until it has read it.
     saved: Option<Value>,
 }

@@ -1483,7 +1483,7 @@
   "formats.video_missing": "Sebuah foto atau file hasil sudah tidak ada.",
   "formats.exported_size": "{file} diekspor ({size})",
   "formats.exported": "{file} diekspor",
-  "formats.export_as_button": "Ekspor sebagai…",
+  "formats.export_as_button": "Ekspor ke…",
   "formats.already_running": "Ekspor sedang berjalan.",
   "formats.no_engine_subtitles": "Mesin tidak berjalan, jadi subtitle belum bisa disimpan.",
   "formats.already_there": "{file} sudah tersimpan di sana",

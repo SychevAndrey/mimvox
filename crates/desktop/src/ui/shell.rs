@@ -301,6 +301,20 @@ pub fn send_language(s: &mut AppState) {
     s.shell.language_req = request(s, method, params);
 }
 
+/// After a switch the engine answers in the new language; texts it sent before are asked again, and error lines
+/// written in the old language go.
+fn language_changed(s: &mut AppState) {
+    send_language(s);
+    s.record.presets_stale = true;
+    s.record.analyze_error = None;
+    s.voices.error = None;
+    s.voices.refclip.error = None;
+    s.voices.refclip.media.error = None;
+    s.redub.error = None;
+    s.design.error = None;
+    s.voiceimport.error = None;
+}
+
 pub fn active_voice(s: &AppState) -> Option<&VoiceInfo> {
     let id = s.shell.active_voice.as_deref()?;
     s.shell.voices.iter().find(|v| v.id == id)
@@ -1351,7 +1365,7 @@ fn language_menu(s: &AppState, p: Palette) -> El {
             .focusable(true)
             .on_press(move |s: &mut AppState| {
                 i18n::choose(choice);
-                send_language(s);
+                language_changed(s);
                 let saved = choice.map_or("system", Lang::code);
                 super::onboarding::save_setting(i18n::SAVED_KEY, json!(saved));
                 s.shell.language_menu_open = false;

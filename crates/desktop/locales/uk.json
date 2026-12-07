@@ -1611,7 +1611,7 @@
   "formats.video_missing": "Фото або файлу результату вже немає.",
   "formats.exported_size": "Експортовано {file} ({size})",
   "formats.exported": "Експортовано {file}",
-  "formats.export_as_button": "Експортувати як…",
+  "formats.export_as_button": "Експорт…",
   "formats.already_running": "Експорт уже триває.",
   "formats.no_engine_subtitles": "Рушій не запущено, тому субтитри поки не можна зберегти.",
   "formats.already_there": "{file} уже збережено там",

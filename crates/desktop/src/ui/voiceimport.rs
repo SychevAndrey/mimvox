@@ -20,7 +20,7 @@ pub struct ImportState {
     reference: TextEdit,
     language: String,
     consent: bool,
-    error: Option<String>,
+    pub(crate) error: Option<String>,
     pending: Option<u64>,
     picking: bool,
 }

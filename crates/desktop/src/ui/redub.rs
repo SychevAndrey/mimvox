@@ -290,7 +290,7 @@ pub struct RedubState {
     job: Job,
     pub history: Vec<Redub>,
     result: Option<u64>,
-    error: Option<String>,
+    pub(crate) error: Option<String>,
     picking: bool,
     next_id: u64,
     next_seg: u64,

@@ -271,7 +271,7 @@ pub struct RecordState {
     prefs_loaded: bool,
     pub presets: Load<Vec<Preset>>,
     /// The language changed: `presets` still holds the cards of the one before.
-    presets_stale: bool,
+    pub(crate) presets_stale: bool,
     /// The language of the request in flight, then of `presets`.
     presets_asked: String,
     presets_lang: String,

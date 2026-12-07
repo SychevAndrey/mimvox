@@ -1547,7 +1547,7 @@
   "formats.video_missing": "Bir fotoğraf ya da sonuç dosyası artık yok.",
   "formats.exported_size": "{file} dışa aktarıldı ({size})",
   "formats.exported": "{file} dışa aktarıldı",
-  "formats.export_as_button": "Farklı dışa aktar…",
+  "formats.export_as_button": "Dışa aktar…",
   "formats.already_running": "Zaten bir dışa aktarma sürüyor.",
   "formats.no_engine_subtitles": "Motor çalışmıyor, bu yüzden altyazı henüz kaydedilemiyor.",
   "formats.already_there": "{file} zaten orada kayıtlı",
