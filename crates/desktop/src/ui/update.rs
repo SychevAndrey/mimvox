@@ -889,6 +889,7 @@ fn action(s: &AppState, p: Palette, v: &str, kind: Kind) -> El {
 const NOTES_030: &str = "\n* **Romanian:** Speak, Book and Redub now offer Romanian. Record has Romanian reading texts too (Quick,\n  Standard and Pro), so a voice can be recorded and trained in Romanian from start to finish.\n* **A voice from recordings you already have:** Record's start page now begins with a card for audio or video\n  files of one person: no reading and no preset.\n* **Player:** no Stop button any more (pause, the knob and Close cover it).\n";
 const NOTES_020: &str = "\n* **Installers for every platform:** Windows x64 (setup .exe), Linux x64 (AppImage and .deb) and macOS on Apple\n  Silicon (.dmg), built by GitHub Actions for every release.\n* **Updates from inside the app:** a new version shows a banner under the header.\n* **Install only what you need:** the welcome screen lists the parts of the runtime with their sizes.\n";
 
+const NOTES_0100: &str = "\n* **The app in 15 languages:** pick one with the flag in the top bar; the first start picks the\n  system's language.\n* **Speech marks for every model:** `[laugh]`, `[whisper]`, `[slow]` and more, from the Marks menu on Speak.\n* **Four tabs** (Voice, Speak, Edit, Design), and the video plays in the player bar.\n";
 const NOTES_094: &str = "\n* **A model that does not fit says so instead of crashing,** and it is stopped before the computer\n  freezes; the app keeps running.\n* **The app is ready in seconds on a small graphics card.**\n* **Resuming a training works on non-English Windows.**\n";
 const NOTES_093: &str = "\n* **Setup finishes even when an optional part does not install:** the app says which one and\n  why in plain words, with Retry.\n* **Plain messages everywhere:** no more technical errors on screen.\n* **Character voices install again,** and speech works on 4 GB graphics cards.\n";
 const NOTES_092: &str = "\n* **OmniVoice loads again on new installs:** a new transformers release had broken it; run setup\n  once more when the app asks.\n* **Every package setup installs has a fixed version,** so a new library release cannot break an install.\n";
@@ -912,10 +913,11 @@ fn demo(s: &mut AppState, newer: bool) {
     let current = env!("CARGO_PKG_VERSION");
     let mut list = Vec::new();
     if newer {
-        list.push(Release { version: "0.9.5".into(), date: "2026-12-08".into(), notes: "\n* **Updates window:** every version with its notes; install any of them, older ones too.\n* **Check for updates** whenever you like, from the version in the header.\n".into() });
+        list.push(Release { version: "0.10.1".into(), date: "2026-12-08".into(), notes: "\n* **Updates window:** every version with its notes; install any of them, older ones too.\n* **Check for updates** whenever you like, from the version in the header.\n".into() });
     }
-    list.push(Release { version: current.into(), date: "2026-12-06".into(), notes: NOTES_094.into() });
+    list.push(Release { version: current.into(), date: "2026-12-07".into(), notes: NOTES_0100.into() });
     for (version, date, notes) in [
+        ("0.9.4", "2026-12-06", NOTES_094),
         ("0.9.3", "2026-12-05", NOTES_093),
         ("0.9.2", "2026-12-05", NOTES_092),
         ("0.9.1", "2026-12-01", NOTES_091),

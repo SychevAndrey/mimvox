@@ -140,6 +140,8 @@ modificado (cinco grabaciones unidas con pausas cortas).
 | **Comprobaciones de calidad de la grabación** | Cada toma se comprueba al momento: duración, nivel de pico, saturación, sonoridad, ruido de fondo, relación señal/ruido y silencio. Recibes un veredicto claro (bien, aviso, mal) con consejos como «Demasiado bajo: habla más cerca del micrófono», para que vuelvas a grabar antes de entrenar, no después. |
 | **Entrenamiento con un clic** | Pulsa **Iniciar el entrenamiento** en **Voz** > **Entrenar**. La aplicación prepara el conjunto de datos, extrae las características, entrena el modelo de timbre, construye su índice, muestra el progreso y un tiempo estimado, y se puede cancelar. El número de épocas se elige según la duración de tu grabación. |
 | **Generación rápida en streaming** | Escribe texto en inglés, ucraniano u otro idioma compatible y pulsa **Hablar**. El texto largo se divide en segmentos y cada uno se reproduce en cuanto está listo, mientras el resto se sigue generando. Los modelos siguen cargados mientras trabajas, así que la segunda frase sale mucho más rápido que la primera. |
+| **Marcas de voz** | Escribe `[laugh]`, `[sigh]`, `[oh]`, `[ah]` o `[hmm]` para un sonido, `[whisper]`, `[shout]`, `[sad]`, `[happy]` o `[angry]` para el estilo del resto de una frase, y `[slow]` o `[fast]` para su velocidad. El botón **Marcas** de Hablar las inserta, las resalta y dice cuáles usa el modelo elegido. Las mismas marcas funcionan en Libro, Editar, la API y MCP. |
+| **La aplicación en tu idioma** | Todas las pantallas, los mensajes del motor de voz y las notas de la versión están en inglés, ucraniano, ruso, alemán, francés, español, italiano, japonés, chino simplificado, portugués de Brasil, coreano, hindi, turco, polaco e indonesio. La bandera de la barra superior cambia el idioma; al primer inicio se elige el del sistema. |
 | **Ligero en reposo, seguro con la memoria llena** | Los modelos se cargan cuando se necesitan y liberan la memoria tras 10 minutos de inactividad: Mimvox en reposo ocupa unos 0,3 GB de RAM y nada en la tarjeta gráfica. Cada proceso de modelo está limitado a la memoria libre, así que una generación que no cabe se detiene con un mensaje claro; no puede dejar al equipo sin memoria. |
 | **Audiolibros** | Abre un libro (EPUB, DOCX, ODT, FB2, PDF con texto, TXT en cualquier codificación, Markdown, HTML, RTF, subtítulos) y el modo **Libro** lo lee con tu voz, un archivo por capítulo (WAV, MP3, ...; opcionalmente un solo M4B con marcas de capítulo). Los capítulos se detectan a partir de la estructura del libro y se pueden marcar, renombrar, dividir o unir. Frases completas, pausas que siguen la puntuación y todos los capítulos nivelados a la misma sonoridad. Pausa y reanuda cuando quieras, incluso después de cerrar la aplicación; el progreso muestra el capítulo, el tiempo restante y la velocidad. Los archivos de texto cortos se abren directamente en Hablar. **Una, dos o tres voces:** un modelo de lenguaje local (Gemma 4, opcional) detecta quién dice cada línea, y el narrador, los hombres y las mujeres leen con sus propias voces, la tuya o voces generadas para el libro. |
 | **Acento inglés nativo** | Una voz grabada en ucraniano (o en cualquier otro idioma) hablaría inglés con tu acento. **Nativo (estadounidense)**, la opción predeterminada cuando el clip de referencia no está en inglés, hace que un hablante nativo de EE. UU. del corpus público CMU ARCTIC diga el texto y luego le da tu timbre: sin ningún entrenamiento, a partir de tu clip de referencia (conversión de voz zero-shot de Seed-VC, que añade la instalación), o, una vez entrenada la voz, con tu propio modelo de voz a tu tono, lo que se parece más a ti. También en Traducir y doblar y en Volver a locutar en inglés, dentro de Editar. |
@@ -148,7 +150,7 @@ modificado (cinco grabaciones unidas con pausas cortas).
 | **Varias voces** | Ten más de una voz (por ejemplo, «Estudio» e «Informal»), renómbralas o elimínalas, y mira cuántos datos tiene cada una. |
 | **Importa un modelo RVC** | ¿Ya tienes un modelo RVC o de Applio (`.pth`, `.index` opcional) de tu propia voz, o de alguien que dio su consentimiento? **Importar modelo de voz…** lo convierte, junto con un clip corto y limpio, en una voz entrenada, sin entrenar nada. |
 | **Dos controles deslizantes** | **Expresividad** y **Similitud de voz**. Los valores predeterminados validados ya están configurados; no necesitas tocar nada más. |
-| **API local y MCP** | Activa **Configuración** > **API** y otros programas usarán Mimvox por HTTP: un endpoint de voz compatible con OpenAI, todos los métodos del motor, el progreso en directo y una referencia interactiva en `/docs`. `mimvox-mcp` permite que Claude y otros asistentes de IA hablen con tu voz y lean libros. `mimvox-server` lo ejecuta todo sin la ventana. Consulta [API local y MCP](#api-local-y-mcp). |
+| **API local y MCP** | Activa **Ajustes** > **API** y otros programas usarán Mimvox por HTTP: un endpoint de voz compatible con OpenAI, todos los métodos del motor, el progreso en directo y una referencia interactiva en `/docs`. `mimvox-mcp` permite que Claude y otros asistentes de IA hablen con tu voz y lean libros. `mimvox-server` lo ejecuta todo sin la ventana. Consulta [API local y MCP](#api-local-y-mcp). |
 | **Privado por diseño** | Sin cuenta, sin nube, sin telemetría. La instalación descarga los modelos una sola vez; después, la aplicación funciona sin conexión. La única solicitud que hace por su cuenta es comprobar si hay una versión nueva al iniciarse (se puede desactivar). |
 | **Acento tónico exacto en ucraniano** | Un componente opcional (1,5 GB) lee el ucraniano a partir de fonemas con el acento marcado: un diccionario y la gramática de la oración deciden cada palabra, y eso es lo que se pronuncia (HolosTTS). Sin él, el ucraniano lo habla OmniVoice como antes. |
 | **Más modelos de clonación de voz** | Dos componentes opcionales añaden otros modelos para elegir en Hablar y en Libro: VoxCPM2 (6 GB, 30 idiomas, el que más se parece a tu voz en otro idioma) y Chatterbox (4,3 GB, 23 idiomas, muy parecido a tu voz en inglés). VoxCPM2 es unas 7 veces más lento que OmniVoice y Chatterbox unas 3 veces; añaden hebreo, malayo, tagalo y algunos idiomas más. |
@@ -258,7 +260,7 @@ desactivados hasta que los activas, y todo sigue ejecutándose en tu equipo.
   muestren tus voces, digan un texto y devuelvan el audio, lean un documento como audiolibro, lo pausen y lo reanuden,
   sigan trabajos largos, muevan archivos hacia y desde la API y llamen a cualquier método del motor.
 
-**Actívalo.** Pulsa el botón de estado de arriba a la derecha (*Listo*) para abrir **Configuración**, despliega **API**
+**Actívalo.** Pulsa el botón de estado de arriba a la derecha (*Listo*) para abrir **Ajustes**, despliega **API**
 y pulsa **Activar API**: la aplicación la sirve en `http://127.0.0.1:8765` mientras está abierta. Sin la ventana,
 ejecuta `mimvox-server` en su lugar (se instala junto a la aplicación: `mimvox-server.exe` en la carpeta de
 instalación en Windows, `/usr/bin/mimvox-server` desde el `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` en macOS,
@@ -266,7 +268,7 @@ o `./Mimvox.AppImage serve`). Solo se ejecuta un motor por carpeta de datos, as�
 
 **Token y red.** Los programas de este equipo no necesitan token salvo que **Exigir token** esté activado; las páginas
 web de un navegador nunca entran sin él. **Red local** hace que la API sea accesible desde otros equipos y siempre
-necesita el token, enviado como `Authorization: Bearer <token>`. Configuración lo muestra y lo copia;
+necesita el token, enviado como `Authorization: Bearer <token>`. Ajustes lo muestra y lo copia;
 `mimvox-server token show` lo imprime.
 
 **Documentación.** [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs) es una referencia interactiva de cada
@@ -321,7 +323,7 @@ crates/desktop/        aplicación de escritorio en Rust, el binario mimvox (int
   src/audio/           captura y reproducción (cpal, hound)
   src/ui/              pantallas: bienvenida, grabar, entrenar, voces, hablar (con su modo Libro, book.rs), doblaje
 crates/engine-client/  cliente del proceso del motor y tipos del protocolo (compartidos por la aplicación y el servidor)
-crates/api/            API HTTP local sobre el protocolo del motor (la sirve la aplicación desde Configuración, o mimvox-server)
+crates/api/            API HTTP local sobre el protocolo del motor (la sirve la aplicación desde Ajustes, o mimvox-server)
 crates/server/         mimvox-server: la API HTTP sin la ventana
 crates/mcp/            mimvox-mcp: un servidor MCP para asistentes de IA, cliente de la API HTTP
 engine/                motor en Python (mimvox_engine), se ejecuta en el virtualenv del motor
@@ -370,13 +372,13 @@ Dónde se guardan tus datos (voces, conjuntos de datos, modelos entrenados, audi
 | --- | --- |
 | ![Crear una voz nueva a partir del género, la edad, el tono y el acento](../../docs/screenshots/design.png) | ![Tomas de voces nuevas; una se guarda como voz](../../docs/screenshots/design-takes.png) |
 
-| Exportar como video | Configuración |
+| Exportar como video | Ajustes |
 | --- | --- |
-| ![Exportar como: un video con subtítulos sobre fotos](../../docs/screenshots/usage-export-video.png) | ![Configuración: los componentes opcionales del motor de voz](../../docs/screenshots/settings.png) |
+| ![Exportar como: un video con subtítulos sobre fotos](../../docs/screenshots/usage-export-video.png) | ![Ajustes: los componentes opcionales del motor de voz](../../docs/screenshots/settings.png) |
 
 | API | |
 | --- | --- |
-| ![Configuración: la API local para scripts y asistentes de IA](../../docs/screenshots/usage-settings-api.png) | |
+| ![Ajustes: la API local para scripts y asistentes de IA](../../docs/screenshots/usage-settings-api.png) | |
 
 ---
 
@@ -404,7 +406,7 @@ Dónde se guardan tus datos (voces, conjuntos de datos, modelos entrenados, audi
 
 | Página | Qué cubre |
 | --- | --- |
-| [Guía de uso](../../docs/usage.md) | Cada pantalla paso a paso, Configuración, la API local y MCP, solución de problemas |
+| [Guía de uso](../../docs/usage.md) | Cada pantalla paso a paso, Ajustes, la API local y MCP, solución de problemas |
 | [Arquitectura](../../docs/architecture.md) | Aplicación, motor y worker de RVC, organización de los datos, resumen del protocolo |
 | [Guía de grabación](../../docs/recording-guide.md) | Micrófono, sala, distancia, niveles, preajustes, cuántos datos necesitas |
 | [Rendimiento](../../docs/performance.md) | Velocidad medida, tiempo de entrenamiento y puntuaciones de similitud |

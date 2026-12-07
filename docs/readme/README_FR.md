@@ -141,6 +141,8 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 | **Contrôle de la qualité des enregistrements** | Chaque prise est vérifiée immédiatement : durée, niveau de crête, écrêtage, sonie, bruit de fond, rapport signal/bruit et silence. Vous obtenez un verdict simple (ok, attention, mauvais) avec des conseils comme « Trop faible : parlez plus près du micro », pour réenregistrer avant l'entraînement, pas après. |
 | **Entraînement en un clic** | Appuyez sur **Lancer l'entraînement** dans **Voix** > **Entraîner**. L'application prépare le jeu de données, extrait les caractéristiques, entraîne le modèle de timbre, construit son index, affiche la progression et une durée estimée, et l'opération peut être annulée. Le nombre d'époques est choisi d'après la durée de votre enregistrement. |
 | **Génération rapide en streaming** | Tapez du texte en anglais, en ukrainien ou dans une autre langue prise en charge et appuyez sur **Parler**. Un texte long est découpé en segments et chaque segment est joué dès qu'il est prêt, pendant que le reste est encore en cours de génération. Les modèles restent chargés pendant que vous travaillez, donc la deuxième phrase est bien plus rapide que la première. |
+| **Marques vocales** | Écrivez `[laugh]`, `[sigh]`, `[oh]`, `[ah]` ou `[hmm]` pour un son, `[whisper]`, `[shout]`, `[sad]`, `[happy]` ou `[angry]` pour le style du reste d'une phrase, et `[slow]` ou `[fast]` pour son débit. Le bouton **Marques** de Parler les insère, les surligne et indique lesquelles le modèle choisi utilise. Les mêmes marques fonctionnent dans Livre, Montage, l'API et MCP. |
+| **L'application dans votre langue** | Chaque écran, les messages du moteur de parole et les notes de version sont disponibles en anglais, ukrainien, russe, allemand, français, espagnol, italien, japonais, chinois simplifié, portugais du Brésil, coréen, hindi, turc, polonais et indonésien. Le drapeau de la barre du haut change la langue ; au premier lancement, c'est celle du système qui est choisie. |
 | **Léger au repos, sûr quand la mémoire est pleine** | Les modèles se chargent quand on en a besoin et quittent la mémoire après 10 minutes d'inactivité : un Mimvox inactif garde environ 0,3 Go de RAM et rien sur la carte graphique. Chaque processus de modèle est cantonné à la mémoire libre, donc une génération qui ne tient pas s'arrête avec un message clair ; elle ne peut pas épuiser la mémoire de l'ordinateur. |
 | **Livres audio** | Ouvrez un livre (EPUB, DOCX, ODT, FB2, PDF avec texte, TXT dans n'importe quel encodage, Markdown, HTML, RTF, sous-titres) et le mode **Livre** le lit avec votre voix, un fichier par chapitre (WAV, MP3, ... ; en option un seul M4B avec des marques de chapitre). Les chapitres sont repérés d'après la structure du livre et peuvent être cochés, renommés, scindés ou fusionnés. Des phrases entières, des pauses qui suivent la ponctuation, chaque chapitre ramené à la même sonie. Mettez en pause et reprenez à tout moment, même après avoir fermé l'application ; la progression affiche le chapitre, le temps restant et la vitesse. Les fichiers texte courts s'ouvrent directement dans Parler. **Une, deux ou trois voix :** un modèle de langage local (Gemma 4, optionnel) trouve qui prononce chaque réplique, et le narrateur, les hommes et les femmes lisent chacun avec leur voix, la vôtre ou une voix générée pour le livre. |
 | **Accent anglais natif** | Une voix enregistrée en ukrainien (ou dans toute autre langue) parlerait anglais avec votre accent. **Natif (américain)**, le choix par défaut quand l'extrait de référence n'est pas en anglais, fait dire le texte par un locuteur natif américain du corpus public CMU ARCTIC, puis lui donne votre timbre : sans aucun entraînement, à partir de votre extrait de référence (conversion de voix zero-shot Seed-VC, ajoutée par l'installation), ou, une fois la voix entraînée, avec votre propre modèle de voix à votre hauteur, ce qui est plus proche de vous. Aussi disponible dans les modes « Traduire et doubler » et « Redire en anglais » du Montage. |
@@ -149,7 +151,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 | **Plusieurs voix** | Gardez plusieurs voix (par exemple « Studio » et « Décontractée »), renommez-les ou supprimez-les, et voyez la quantité de données de chacune. |
 | **Importer un modèle RVC** | Vous avez déjà un modèle RVC ou Applio (`.pth`, `.index` facultatif) de votre propre voix, ou d'une personne qui a donné son accord ? **Importer un modèle de voix…** le transforme, avec un court extrait propre, en voix entraînée, sans entraînement. |
 | **Deux curseurs** | **Expressivité** et **Ressemblance vocale**. Les valeurs par défaut validées sont déjà réglées ; vous n'avez rien d'autre à toucher. |
-| **API locale et MCP** | Activez **Paramètres** > **API** et d'autres programmes utilisent Mimvox via HTTP : un point de terminaison vocal compatible OpenAI, toutes les méthodes du moteur, la progression en direct et une référence interactive sur `/docs`. `mimvox-mcp` permet à Claude et à d'autres assistants IA de parler avec votre voix et de lire des livres. `mimvox-server` fait tourner le tout sans la fenêtre. Voir [API locale et MCP](#api-locale-et-mcp). |
+| **API locale et MCP** | Activez **Réglages** > **API** et d'autres programmes utilisent Mimvox via HTTP : un point de terminaison vocal compatible OpenAI, toutes les méthodes du moteur, la progression en direct et une référence interactive sur `/docs`. `mimvox-mcp` permet à Claude et à d'autres assistants IA de parler avec votre voix et de lire des livres. `mimvox-server` fait tourner le tout sans la fenêtre. Voir [API locale et MCP](#api-locale-et-mcp). |
 | **Confidentiel par conception** | Pas de compte, pas de cloud, pas de télémétrie. L'installation télécharge les modèles une fois ; ensuite, l'application fonctionne hors ligne. La seule requête qu'elle envoie d'elle-même est la recherche d'une nouvelle version au lancement (désactivable). |
 | **Accent tonique ukrainien exact** | Un composant optionnel (1,5 Go) lit l'ukrainien à partir de phonèmes avec l'accent tonique indiqué : un dictionnaire et la grammaire de la phrase tranchent pour chaque mot, et c'est ce qui est prononcé (HolosTTS). Sans lui, l'ukrainien est prononcé par OmniVoice comme avant. |
 | **D'autres modèles de clonage vocal** | Deux composants optionnels ajoutent d'autres modèles au choix dans Parler et Livre : VoxCPM2 (6 Go, 30 langues, reste au plus près de votre voix dans une autre langue) et Chatterbox (4,3 Go, 23 langues, très proche de votre voix en anglais). VoxCPM2 est environ 7 fois plus lent qu'OmniVoice et Chatterbox environ 3 fois ; ils ajoutent l'hébreu, le malais, le tagalog et quelques autres langues. |
@@ -261,7 +263,7 @@ Les deux sont désactivés tant que vous ne les activez pas, et tout continue de
   mettre en pause et de le reprendre, de suivre les tâches longues, de transférer des fichiers vers et depuis l'API et
   d'appeler n'importe quelle méthode du moteur.
 
-**L'activer.** Appuyez sur le bouton d'état en haut à droite (*Prêt*) pour ouvrir les **Paramètres**, dépliez **API** et
+**L'activer.** Appuyez sur le bouton d'état en haut à droite (*Prêt*) pour ouvrir les **Réglages**, dépliez **API** et
 appuyez sur **Activer l'API** : l'application la sert sur `http://127.0.0.1:8765` tant qu'elle est ouverte. Sans la
 fenêtre, lancez plutôt `mimvox-server` (installé à côté de l'application : `mimvox-server.exe` dans le dossier
 d'installation sous Windows, `/usr/bin/mimvox-server` depuis le `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` sous
@@ -269,7 +271,7 @@ macOS, ou `./Mimvox.AppImage serve`). Un seul moteur tourne par dossier de donn�
 
 **Jeton et réseau.** Les programmes de cet ordinateur n'ont pas besoin de jeton, sauf si **Exiger un jeton** est activé ;
 les pages web dans un navigateur n'entrent jamais sans jeton. **Réseau local** rend l'API accessible depuis d'autres
-ordinateurs et exige toujours le jeton, envoyé sous la forme `Authorization: Bearer <token>`. Les Paramètres l'affichent
+ordinateurs et exige toujours le jeton, envoyé sous la forme `Authorization: Bearer <token>`. Les Réglages l'affichent
 et le copient ; `mimvox-server token show` l'affiche dans le terminal.
 
 **Documentation.** [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs) est une référence interactive de chaque
@@ -327,7 +329,7 @@ crates/desktop/        application de bureau en Rust, le binaire mimvox (interfa
   src/audio/           capture et lecture (cpal, hound)
   src/ui/              écrans : accueil, enregistrement, entraînement, voix, parole (avec son mode Livre, book.rs), doublage
 crates/engine-client/  client du processus moteur et types du protocole (partagés par l'application et le serveur)
-crates/api/            API HTTP locale sur le protocole du moteur (servie par l'application depuis les Paramètres, ou par mimvox-server)
+crates/api/            API HTTP locale sur le protocole du moteur (servie par l'application depuis les Réglages, ou par mimvox-server)
 crates/server/         mimvox-server : l'API HTTP sans la fenêtre
 crates/mcp/            mimvox-mcp : un serveur MCP pour les assistants IA, client de l'API HTTP
 engine/                moteur Python (mimvox_engine), tourne dans le virtualenv du moteur
@@ -376,13 +378,13 @@ L'emplacement de vos données (voix, jeux de données, modèles entraînés, aud
 | --- | --- |
 | ![Création d'une nouvelle voix à partir du genre, de l'âge, de la hauteur et de l'accent](../../docs/screenshots/design.png) | ![Des prises de nouvelles voix, dont l'une est conservée comme voix](../../docs/screenshots/design-takes.png) |
 
-| Exporter en vidéo | Paramètres |
+| Exporter en vidéo | Réglages |
 | --- | --- |
-| ![Exporter en : une vidéo avec des sous-titres sur des photos](../../docs/screenshots/usage-export-video.png) | ![Paramètres : les composants optionnels du moteur de parole](../../docs/screenshots/settings.png) |
+| ![Exporter en : une vidéo avec des sous-titres sur des photos](../../docs/screenshots/usage-export-video.png) | ![Réglages : les composants optionnels du moteur de parole](../../docs/screenshots/settings.png) |
 
 | API | |
 | --- | --- |
-| ![Paramètres : l'API locale pour les scripts et les assistants IA](../../docs/screenshots/usage-settings-api.png) | |
+| ![Réglages : l'API locale pour les scripts et les assistants IA](../../docs/screenshots/usage-settings-api.png) | |
 
 ---
 
@@ -410,7 +412,7 @@ L'emplacement de vos données (voix, jeux de données, modèles entraînés, aud
 
 | Page | Contenu |
 | --- | --- |
-| [Guide d'utilisation](../../docs/usage.md) | Chaque écran étape par étape, les Paramètres, l'API locale et MCP, le dépannage |
+| [Guide d'utilisation](../../docs/usage.md) | Chaque écran étape par étape, les Réglages, l'API locale et MCP, le dépannage |
 | [Architecture](../../docs/architecture.md) | Application, moteur et worker RVC, organisation des données, résumé du protocole |
 | [Guide d'enregistrement](../../docs/recording-guide.md) | Micro, pièce, distance, niveaux, préréglages, quantité de données nécessaire |
 | [Performances](../../docs/performance.md) | Vitesse mesurée, durée d'entraînement et scores de similarité |

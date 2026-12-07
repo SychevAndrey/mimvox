@@ -1,62 +1,52 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
+* **The app in 15 languages:** a flag button in the top bar picks the language: English, Ukrainian, Russian, German,
+  French, Spanish, Italian, Japanese, Simplified Chinese, Brazilian Portuguese, Korean, Hindi, Turkish, Polish and
+  Indonesian. The first start picks the system's language. Every screen follows it: setup, Voice, Speak, Book, Edit,
+  Design, Settings, the player, updates, file dialogs, error messages and the speech engine's own messages (errors,
+  setup steps, recording notes, reading levels and presets). Design's descriptions for VoxCPM2 stay in English, as the
+  model reads them. API and MCP clients keep English unless they ask for another language with `engine.language`.
+* **Release notes in your language:** the Updates window and the update offer show each version's notes in the app's
+  language.
+* **Menu line and microphone prompt translated:** the app's line in the Linux menu and the macOS question for
+  microphone access follow the system language in the same 15 languages.
+* **The README in 15 languages,** each with its own download buttons; a language bar under the title switches
+  between them.
 * **Every text fits the smallest window:** in all 15 languages at 1040×620, Edit's mode titles wrap to two lines
   instead of running into the next card, Book keeps its Read and Pause buttons in view (the voices part scrolls), the
   language menu scrolls instead of running off the window, the export menu shows all its photo controls, and texts
   that were cut with "…" wrap instead. A test checks every screen in every language at that size.
-* **Messages no longer cover buttons:** a message now appears under the top bar, where it used to cover Generate and
-  the other buttons at the bottom of a screen for a few seconds.
-* **Speak notices text in another language:** when the text looks like another language than the one chosen,
-  a line under **Language** says so, and **Switch** picks the text's language.
 * **Speech marks for every model:** write `[laugh]`, `[sigh]`, `[oh]`, `[ah]` or `[hmm]` for a sound, `[whisper]`,
   `[shout]`, `[sad]`, `[happy]` or `[angry]` to read the rest of the sentence in that style, and `[slow]` or `[fast]`
   for its speed. The **Marks** button on Speak inserts them and says which groups the chosen model does not use and
-  which model does; they are highlighted in the text, and a line under it lists the marks the model leaves out. The same marks work in Book, Redub, the API and MCP
-  ([#213](https://github.com/tarpetos/mimvox/issues/213)).
-* **A guide on Speak:** **How marks work** in the Marks list explains speech marks, word stress (`+` before
-  the stressed vowel) and OmniVoice phonemes, with an example of each; its arrow goes back to the list. The word count and speech length moved to the
-  line under the text box and **Open text file** became an icon, so the row above the text fits in every language.
-* **The app in 15 languages (started):** a flag button in the top bar picks the language: English, Ukrainian,
-  Russian, German, French, Spanish, Italian, Japanese, Simplified Chinese, Brazilian Portuguese, Korean, Hindi,
-  Turkish, Polish and Indonesian. The first start picks the system's language. Settings and the window frame are
-  translated; the other screens follow.
-* **Menu line and microphone prompt translated:** the app's line in the Linux menu and the macOS question for
-  microphone access follow the system language in the same 15 languages.
-* **The README in 15 languages:** besides English, it is in Ukrainian, Russian, German, French, Spanish, Italian,
-  Japanese, Simplified Chinese, Brazilian Portuguese, Korean, Hindi, Turkish, Polish and Indonesian, each with its own
-  download buttons; a language bar under the title switches between them.
+  which model does; they are highlighted in the text, and a line under it lists the marks the model leaves out. The
+  same marks work in Book, Edit, the API and MCP ([#213](https://github.com/tarpetos/mimvox/issues/213)).
+* **A guide on Speak:** **How marks work** in the Marks list explains speech marks, word stress (`+` before the
+  stressed vowel) and OmniVoice phonemes, with an example of each; its arrow goes back to the list. The word count and
+  speech length moved to the line under the text box and **Open text file** became an icon, so the row above the text
+  fits in every language.
+* **Speak notices text in another language:** when the text looks like another language than the one chosen, a line
+  under **Language** says so, and **Switch** picks the text's language.
+* **Four tabs:** Voice (Record and Train behind a "1 Record | 2 Train" switch, training progress on the tab), Speak,
+  Edit (was Redub), Design; the tabs are as wide as their names in every language.
 * **A video plays in the player bar:** its picture is a thumbnail beside the title on every screen. A click shows it
   large, where a click pauses or resumes; Esc, a click beside it or another tab puts it back. A double-click (or the
   full screen button) shows only the picture over the whole screen; Esc leaves it.
 * **Volume in the player bar:** a slider and a mute button; the level is kept for the next start.
+* **Messages no longer cover buttons:** a message now appears under the top bar, where it used to cover Generate and
+  the other buttons at the bottom of a screen for a few seconds.
 * **Edit without a voice:** the line that asks you to add a voice wraps instead of running under the main button.
-* **Train in 15 languages:** the Train screen follows the language picked in the top bar.
-* **Speak in 15 languages:** the Speak screen follows the language picked in the top bar.
-* **Redub in 15 languages:** the Redub screen, its four modes and the results follow the language picked in the top bar.
-* **Record in 15 languages:** the Record screen, the microphone picker and file import follow the language picked in the top bar.
-* **Voices in 15 languages:** the Voices screen, reference clips, voices from media files and voice model import follow the language picked in the top bar.
-* **The engine's messages in 15 languages:** errors, setup steps, recording notes, reading levels and reading presets from the speech engine follow the language picked in the top bar. API and MCP clients keep English unless they ask for another language with `engine.language`.
-
+* **Book mode stays quick with long books:** only the chapters near the visible part of the list are built, and a read
+  book's chapters are no longer hashed again on every redraw. With a 46-chapter book, a redraw of Speak takes 0.85 ms
+  instead of 1.3 to 2.1 ms, and the pointer moving over it 0.35 ms a frame instead of 0.5. Development builds compile
+  their dependencies optimised, which makes them about three times as fast.
 * **A busy Mac runs models instead of stopping them:** with many programs open, macOS moves their idle memory to
   swap while a model loads, and Mimvox stopped OmniVoice for it with 30% of the RAM available, so nothing could speak.
   A model is now stopped only when the Mac reads swapped memory back, which is when it slows down. On a 24 GB Mac with
   Chrome, Telegram and Cursor open, OmniVoice speaks again; beside a program that keeps 13 GB busy it is still stopped
   within a second.
-
-* **Book mode stays quick with long books:** only the chapters near the visible part of the list are built, and a read
-  book's chapters are no longer hashed again on every redraw. With a 46-chapter book, a redraw of Speak takes 0.85 ms
-  instead of 1.3 to 2.1 ms, and the pointer moving over it 0.35 ms a frame instead of 0.5. Development builds compile
-  their dependencies optimised, which makes them about three times as fast.
-* **Design in 15 languages:** the Design screen follows the language picked in the top bar; descriptions for VoxCPM2 stay in English, as the model reads them.
-* **File dialogs in 15 languages:** the titles and file types of the app's open and save dialogs follow the language picked in the top bar.
-* **Setup in 15 languages:** the start screen, setup and the module list in Settings follow the language picked in the top bar.
-* **Book in 15 languages:** the Book screen follows the language picked in the top bar.
-* **The rest of the app in 15 languages:** the player, updates, error messages, language names, export formats and the bin follow the language picked in the top bar.
-* **Release notes in your language:** the Updates window shows each version's notes in the app's language once they are translated.
-* **Four tabs:** Voice (Record and Train behind a "1 Record | 2 Train" switch, training progress on the tab), Speak,
-  Edit (was Redub), Design; the tabs are as wide as their names in every language.
 
 ## 0.9.4
 
