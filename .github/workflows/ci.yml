@@ -22,7 +22,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           types='feat|fix|perf|refactor|docs|build|ci|chore|revert'
-          scopes='app|desktop|engine|api|mcp|setup|build|ci|docs|release|deps'
+          scopes='app|desktop|engine|api|mcp|setup|site|build|ci|docs|release|deps'
           pattern="^(${types})(\((${scopes})\))?!?: [A-Za-z0-9\`].*[^.]$"
           echo "Title: $TITLE"
           if ! [[ "$TITLE" =~ $pattern ]]; then
@@ -68,9 +68,9 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           echo "$files"
           check() { if grep -qE "$2" <<< "$files"; then echo "$1=true" >> "$GITHUB_OUTPUT"; fi; }
-          check python '\.py$|^pyproject\.toml$|^\.github/workflows/(ci|lint)\.yml$'
-          check engine '^engine/.*\.py$|^(pyproject\.toml|uv\.lock)$|^\.github/workflows/(ci|test)\.yml$'
-          check rust '^crates/|(^|/)(Cargo\.toml|Cargo\.lock|rustfmt\.toml)$|^\.github/workflows/(ci|lint|test)\.yml$'
+          check python '\.py$|^pyproject\.toml$|^\.github/workflows/lint\.yml$'
+          check engine '^engine/.*\.py$|^(pyproject\.toml|uv\.lock)$|^\.github/workflows/test\.yml$'
+          check rust '^crates/|(^|/)(Cargo\.toml|Cargo\.lock|rustfmt\.toml)$|^\.github/workflows/(lint|test)\.yml$'
 
   lint:
     name: Lint
