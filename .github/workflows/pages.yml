@@ -1,0 +1,38 @@
+name: Project page
+
+on:
+  push:
+    branches: [master]
+    paths: ["site/**", "docs/demo.gif", "docs/samples/**", "tools/release/icons/icon_256x256.png", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish the project page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Put the page together
+        run: |
+          mkdir _site
+          cp site/index.html docs/demo.gif _site/
+          cp tools/release/icons/icon_256x256.png _site/icon.png
+          cp -r docs/samples _site/samples
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5
