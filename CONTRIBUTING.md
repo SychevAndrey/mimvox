@@ -127,6 +127,7 @@ type(scope): summary
   - `revert`: undoes an earlier commit.
 - **scope**, optional, one of:
   - `app`: the Rust desktop app;
+  - `desktop`: what the system shows for the app outside its window (menu entry, macOS bundle texts);
   - `engine`: the Python engine;
   - `api`: the HTTP API (`crates/api`, `mimvox-server`);
   - `mcp`: the MCP server (`crates/mcp`);

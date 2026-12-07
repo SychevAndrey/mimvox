@@ -22,6 +22,8 @@
   Russian, German, French, Spanish, Italian, Japanese, Simplified Chinese, Brazilian Portuguese, Korean, Hindi,
   Turkish, Polish and Indonesian. The first start picks the system's language. Settings and the window frame are
   translated; the other screens follow.
+* **Menu line and microphone prompt translated:** the app's line in the Linux menu and the macOS question for
+  microphone access follow the system language in the same 15 languages.
 * **The README in 15 languages:** besides English, it is in Ukrainian, Russian, German, French, Spanish, Italian,
   Japanese, Simplified Chinese, Brazilian Portuguese, Korean, Hindi, Turkish, Polish and Indonesian, each with its own
   download buttons; a language bar under the title switches between them.

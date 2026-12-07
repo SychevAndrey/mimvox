@@ -73,9 +73,14 @@ fn desktop_entry(image: &Path) -> String {
         }
         quoted.push(c);
     }
+    let comments: String = include_str!("../mimvox.desktop")
+        .lines()
+        .filter(|line| line.starts_with("Comment["))
+        .map(|line| format!("{line}\n"))
+        .collect();
     format!(
         "[Desktop Entry]\nType=Application\nName=Mimvox\nComment=Clone your own voice and speak any text with it\n\
-         Exec=\"{quoted}\"\nIcon={APPIMAGE_ID}\nTerminal=false\nCategories=Audio;AudioVideo;\n\
+         {comments}Exec=\"{quoted}\"\nIcon={APPIMAGE_ID}\nTerminal=false\nCategories=Audio;AudioVideo;\n\
          StartupWMClass={APPIMAGE_ID}\n"
     )
 }
@@ -96,6 +101,8 @@ mod tests {
         let link = data.join("mimvox-appimage/mimvox");
         assert!(entry.contains(&format!("Exec=\"{}\"\n", link.display())));
         assert!(entry.contains("StartupWMClass=mimvox-appimage"));
+        assert!(entry.contains("\nComment[uk]=Клонуйте власний голос"));
+        assert_eq!(entry.matches("\nComment[").count(), 14);
         assert_eq!(std::fs::read_link(&link).unwrap(), image);
         assert_eq!(
             std::fs::read(data.join("icons/hicolor/512x512/apps/mimvox-appimage.png")).unwrap(),
@@ -113,5 +120,23 @@ mod tests {
     fn an_exec_path_is_quoted() {
         let entry = desktop_entry(Path::new("/home/a\"b/$x/Mimvox.AppImage"));
         assert!(entry.contains("Exec=\"/home/a\\\"b/\\$x/Mimvox.AppImage\"\n"));
+    }
+
+    #[test]
+    fn every_language_has_its_menu_line_and_microphone_prompt() {
+        use crate::i18n::Lang;
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let entry = include_str!("../mimvox.desktop");
+        let plist = std::fs::read_to_string(dir.join("Info.plist")).unwrap();
+        for lang in Lang::ALL {
+            let code = lang.code();
+            let prompt = std::fs::read_to_string(dir.join(format!("macos/{code}.lproj/InfoPlist.strings"))).unwrap();
+            assert!(prompt.starts_with("\"NSMicrophoneUsageDescription\" = \""), "{code}");
+            assert!(plist.contains(&format!("<string>{code}</string>")), "{code}");
+            if lang != Lang::En {
+                let locale = if lang == Lang::ZhHans { "zh_CN".to_owned() } else { code.replace('-', "_") };
+                assert!(entry.contains(&format!("\nComment[{locale}]=")), "{code}");
+            }
+        }
     }
 }

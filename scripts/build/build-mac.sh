@@ -88,6 +88,7 @@ echo "[build-mac] Staging bundled resources..." >&2
 UV_TARGETS=aarch64-apple-darwin
 if [ "$UNIVERSAL" = "1" ]; then UV_TARGETS=aarch64-apple-darwin,x86_64-apple-darwin; fi
 uv run --no-project --python 3.14 python "$REPO_ROOT/scripts/build/stage_resources.py" --uv "$UV_TARGETS"
+cp -R "$APP_DIR"/macos/*.lproj "$APP_DIR/target/bundle-resources/"
 
 ARM=aarch64-apple-darwin
 X86=x86_64-apple-darwin
