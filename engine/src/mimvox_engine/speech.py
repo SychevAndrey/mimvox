@@ -1,4 +1,5 @@
-"""Client of the speech worker (Whisper, NLLB-200, Hybrid Demucs); its requests run one at a time in a queue."""
+"""Client of the speech worker (Whisper, NLLB-200, Hybrid Demucs, Inworld Voice Isolator); its requests run one at a
+time in a queue."""
 
 from __future__ import annotations
 
@@ -21,6 +22,10 @@ START_TIMEOUT_S = 120.0
 OP_TIMEOUT_S = 900.0
 SEPARATOR_FILE = Path("demucs") / "hdemucs_high_trained.pt"
 ASR_FILE = Path("whisper") / "large-v3-turbo.pt"
+DENOISE_FILES = (
+    Path("voice-isolator") / "denoiser.safetensors",
+    Path("voice-isolator") / "denoiser_realtime.safetensors",
+)
 
 
 def separator_path(data_root: str | Path) -> Path:
@@ -29,6 +34,11 @@ def separator_path(data_root: str | Path) -> Path:
 
 def asr_path(data_root: str | Path) -> Path:
     return Path(data_root) / "runtime" / "models" / ASR_FILE
+
+
+def denoiser_path(data_root: str | Path) -> Path | None:
+    models = Path(data_root) / "runtime" / "models"
+    return next((models / f for f in DENOISE_FILES if (models / f).is_file()), None)
 
 
 class Cancelled(Exception):
@@ -158,6 +168,11 @@ class SpeechWorker:
         if allow_cuda is not None:
             params["allow_cuda"] = bool(allow_cuda) and self.allow_cuda
         return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 3.0 * seconds)
+
+    async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str | None) -> dict[str, Any]:
+        """``gpu`` "cuda" or "mps", or None for the CPU; on a CPU the realtime checkpoint takes about 3 s a second."""
+        params = {"audio": audio, "out": out, "gpu": gpu}
+        return await self.request("denoise", params, timeout=OP_TIMEOUT_S + 6.0 * seconds)
 
     async def release_gpu(self) -> None:
         """A running background preload is asked to stop first, so the caller does not wait for it."""

@@ -547,6 +547,18 @@ signal-to-noise ratio and silence. You get one of three verdicts:
 To redo any part, select it in the **Parts** list and press **Record again**. A new take replaces the older one of that
 part. **Play take** plays back what you recorded.
 
+### Remove background noise from a take
+
+Next to **Play take**, a saved take has a switch: **Original | No noise**. **No noise** makes a copy of the take
+without the background noise (fan, hum, street, people talking nearby) and uses it instead: training, the reference
+clip cut from your recordings and Speak all take the copy. With a graphics card it takes a few seconds; on a computer
+without one, about three seconds for each second of the take; after that, switching is instant. **Original** brings
+the recording back as it was. Switch while the take plays to compare: playback goes on at the same place.
+
+The take is checked again on each switch, so a background-noise note can go away. The copy can sound slightly flatter
+than the recording; on a clean recording keep **Original**. A take too noisy to be saved (*Please record again*) has
+no switch: record it again in a quieter place.
+
 ### Import a file instead of recording
 
 You can use existing recordings of yourself instead of reading live.
@@ -1388,6 +1400,8 @@ Everything the app makes lives in one folder (the one you chose during setup; se
       reference_uk.wav           optional per-language reference clips
       reference_media.wav        optional combined media for "Reference from media"
       dataset/part1.wav ...      your recorded parts
+      original/part1.wav ...     a recording kept aside while its part uses No noise
+      clean/part1.wav ...        a No noise copy kept aside while its part uses Original
       rvc/model.pth, model.index the trained voice model (after training)
   outputs/                       every generated phrase and redub, one file each (WAV unless "Save as" says otherwise),
                                  each with a <name>.result.json that lets the Results lists come back after a restart

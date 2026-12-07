@@ -1823,5 +1823,9 @@
   "dialog.filter_books_text": "Livros e texto",
   "dialog.add_photos": "Adicionar fotos",
   "dialog.replace_photo": "Substituir a foto",
-  "dialog.filter_images": "Imagens"
+  "dialog.filter_images": "Imagens",
+  "record.noise_original": "Original",
+  "record.noise_removed": "Sem ruído",
+  "record.noise_removing": "Removendo o ruído…",
+  "record.noise_not_removed": "Não foi possível remover o ruído. A gravação continua como estava."
 }

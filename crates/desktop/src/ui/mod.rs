@@ -64,6 +64,7 @@ pub const SCENES: &[Scene] = &[
     ("record_recording_loud", record::scene_recording_loud),
     ("record_saved", record::scene_notice_saved),
     ("record_saved_issues", record::scene_saved_with_issues),
+    ("record_noise_removed", record::scene_noise_removed),
     ("record_rejected", record::scene_rejected),
     ("record_summary_ready", record::scene_summary_ready),
     ("record_quick_ready", record::scene_quick_ready),

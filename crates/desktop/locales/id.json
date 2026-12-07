@@ -1759,5 +1759,9 @@
   "dialog.filter_books_text": "Buku dan teks",
   "dialog.add_photos": "Tambah foto",
   "dialog.replace_photo": "Ganti foto",
-  "dialog.filter_images": "Gambar"
+  "dialog.filter_images": "Gambar",
+  "record.noise_original": "Asli",
+  "record.noise_removed": "Tanpa derau",
+  "record.noise_removing": "Menghapus derau…",
+  "record.noise_not_removed": "Derau tidak bisa dihapus. Rekaman tetap seperti semula."
 }

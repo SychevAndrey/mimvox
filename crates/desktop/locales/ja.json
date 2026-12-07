@@ -1759,5 +1759,9 @@
   "dialog.filter_books_text": "本とテキスト",
   "dialog.add_photos": "写真を追加",
   "dialog.replace_photo": "写真を差し替え",
-  "dialog.filter_images": "画像"
+  "dialog.filter_images": "画像",
+  "record.noise_original": "元の録音",
+  "record.noise_removed": "ノイズなし",
+  "record.noise_removing": "ノイズを除去中…",
+  "record.noise_not_removed": "ノイズを除去できませんでした。録音は元のままです。"
 }

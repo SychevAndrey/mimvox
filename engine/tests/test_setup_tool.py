@@ -503,6 +503,27 @@ def test_step_sizes_follow_the_device(tmp_path):
     assert cpu.step_gb("runtime_toml") == 0.0
 
 
+def test_the_noise_removal_checkpoint_follows_the_device(tmp_path, monkeypatch):
+    fetched = []
+
+    def fetch(url, target, sha, label):
+        fetched.append(url.rsplit("/", 1)[1])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"x")
+
+    monkeypatch.setattr(setup, "fetch_checked", fetch)
+    s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
+    assert not s.step_present("denoise")
+    s.denoise_model()
+    assert s.step_present("denoise")
+    s.gpu = setup.Gpu("cpu")
+    assert not s.step_present("denoise")
+    assert s.step_gb("denoise") < 0.25
+    s.denoise_model()
+    assert fetched == ["denoiser.safetensors", "denoiser_realtime.safetensors"]
+    assert [p.name for p in (s.models_dir / setup.DENOISE_DIR).iterdir()] == ["denoiser_realtime.safetensors"]
+
+
 def test_a_step_already_in_place_is_known_before_the_run(tmp_path):
     s = make(tmp_path / "data")
     assert not s.step_present("whisper")
@@ -641,6 +662,7 @@ def run_steps(tmp_path, monkeypatch):
             "engine_env",
             "omnivoice_models",
             "whisper_model",
+            "denoise_model",
             "cast_runtime",
             "cast_model",
             "holos_env",
@@ -686,6 +708,7 @@ def test_a_failed_speech_model_is_optional_while_another_installs(run_steps, cap
     ("components", "failing"),
     [
         ("omnivoice,cast", {"whisper_model"}),
+        ("omnivoice,cast", {"denoise_model"}),
         ("omnivoice,cast", {"engine_env"}),
         ("omnivoice,voxcpm", {"omnivoice_models", "clone_env"}),
     ],

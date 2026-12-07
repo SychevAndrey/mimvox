@@ -1823,5 +1823,9 @@
   "dialog.filter_books_text": "Kitaplar ve metin",
   "dialog.add_photos": "Fotoğraf ekle",
   "dialog.replace_photo": "Fotoğrafı değiştir",
-  "dialog.filter_images": "Görseller"
+  "dialog.filter_images": "Görseller",
+  "record.noise_original": "Orijinal",
+  "record.noise_removed": "Gürültüsüz",
+  "record.noise_removing": "Gürültü gideriliyor…",
+  "record.noise_not_removed": "Gürültü temizlenemedi. Kayıt olduğu gibi kaldı."
 }

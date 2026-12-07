@@ -1823,5 +1823,9 @@
   "dialog.filter_books_text": "Books and text",
   "dialog.add_photos": "Add photos",
   "dialog.replace_photo": "Replace the photo",
-  "dialog.filter_images": "Images"
+  "dialog.filter_images": "Images",
+  "record.noise_original": "Original",
+  "record.noise_removed": "No noise",
+  "record.noise_removing": "Removing noise…",
+  "record.noise_not_removed": "The noise could not be removed. The recording stays as it was."
 }

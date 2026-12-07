@@ -13,6 +13,10 @@
 * **Auto is back in Speak's model list in Ukrainian:** with HolosTTS installed, the list showed HolosTTS but not Auto.
 * **Texts keep away from the edges:** a recording part with a two-line title has room above and below, and the export
   button on Speak's Results card stays inside the card in every language.
+* **Remove background noise from a recorded take:** a saved take has an **Original | No noise** switch next to **Play
+  take**. **No noise** makes a copy without the background noise (Inworld Voice Isolator, which setup now installs)
+  and uses it for training, the reference clip and Speak; **Original** brings the recording back unchanged. Switching
+  while the take plays goes on at the same place, so the two are easy to compare. This version needs a setup update.
 
 ## 0.10.0
 

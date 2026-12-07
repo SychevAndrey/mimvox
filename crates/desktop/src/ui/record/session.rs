@@ -126,7 +126,7 @@ fn recorder_card(r: &RecordState, p: Pal) -> El {
     let controls = row()
         .w_full()
         .center_y()
-        .gap(14.0)
+        .gap(10.0)
         .child(button(
             p,
             "prev",
@@ -152,12 +152,13 @@ fn recorder_card(r: &RecordState, p: Pal) -> El {
             p.text_dim,
         )))
         .child(el().grow(1.0))
+        .child(if take.status == TakeStatus::Saved && can_nav { noise_switch(p, &take) } else { el() })
         .child(button(
             p,
             "play",
             &if r.playing { t("record.pause_take") } else { t("record.play_take") },
             BtnKind::Secondary,
-            can_nav && take.path.is_some(),
+            can_nav && take.path.is_some() && !take.cleaning,
             |s: &mut AppState| crate::ui::record::toggle_play(s),
         ))
         .child(button(
@@ -203,6 +204,20 @@ fn recorder_card(r: &RecordState, p: Pal) -> El {
     } else {
         card
     }
+}
+
+fn noise_switch(p: Pal, take: &Take) -> El {
+    if take.cleaning {
+        return txt(t("record.noise_removing"), 13.0, 600.0, p.text_dim);
+    }
+    let (original, removed) = (t("record.noise_original"), t("record.noise_removed"));
+    crate::ui::components::segmented(
+        p,
+        "noise",
+        &[&original, &removed],
+        usize::from(take.clean),
+        |s: &mut AppState, i| crate::ui::record::use_clean(s, i == 1),
+    )
 }
 
 fn rec_now(r: &RecordState) -> bool {

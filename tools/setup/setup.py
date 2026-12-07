@@ -232,6 +232,16 @@ DEMUCS_DIR = "demucs"
 DEMUCS_FILE = "hdemucs_high_trained.pt"
 DEMUCS_SIZE = 334_697_255
 DEMUCS_SHA256 = "a004b2790d73ffeaa535db458a1a79b539dfdbafbccc31f275d07e632ebd7816"
+# Inworld Voice Isolator v1 removes background noise from recordings. A CPU gets the realtime checkpoint: the offline
+# one took 111 s there for 17 s of speech, the realtime one 24 s for 8.8 s.
+DENOISE_DIR = "voice-isolator"
+DENOISE_URL = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/{}"
+DENOISE_GPU = ("denoiser.safetensors", 256_260_128, "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53")
+DENOISE_CPU = (
+    "denoiser_realtime.safetensors",
+    232_780_800,
+    "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+)
 # llama.cpp's prebuilt llama-server (MIT) for Character voices: (archive, its SHA-256) per platform, GPU and
 # architecture; the CUDA builds use the CUDA runtime and cuBLAS that come with the engine's torch.
 LLAMA_RELEASE = "b12818"
@@ -303,6 +313,7 @@ ENGINE_PACKAGES = (
     "pypdf==6.21.4",
     "resemble-perth==1.0.1",
     "setuptools==81.0.0",  # Perth imports pkg_resources, which setuptools 82 drops
+    "inworld-voice-isolation==1.0.0",
 )
 # --no-deps: its Stanza dependency (and the ~500 MB of models Stanza downloads) is only needed for the context mode,
 # which is not used; the dictionary-only mode works offline.
@@ -356,6 +367,7 @@ STEP_COMPONENTS = {
     "engine_env": "speech",
     "omnivoice": "omnivoice",
     "whisper": "speech",
+    "denoise": "speech",
     "speech_models": "translation",
     "better_translation": "better_translation",
     "separation": "music_removal",
@@ -1038,6 +1050,7 @@ class Setup:
             "engine_env": 7.7 if big else 2.0,
             "omnivoice": OMNIVOICE_GB,
             "whisper": 1.6,
+            "denoise": self.denoise_file[1] / 1e9,
             "speech_models": 2.5,
             "better_translation": NLLB_BIG_DOWNLOAD_GB,
             "separation": SEPARATION_GB,
@@ -1063,6 +1076,7 @@ class Setup:
             "engine_env": lambda: self.engine_python().exists(),
             "omnivoice": lambda: self._has(self.omnivoice_model, OMNIVOICE_REQUIRED),
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
+            "denoise": (models / DENOISE_DIR / self.denoise_file[0]).is_file,
             "speech_models": lambda: self._has(models / NLLB_DIR, NLLB_REQUIRED),
             "better_translation": self.has_better_translation,
             "separation": (models / DEMUCS_DIR / DEMUCS_FILE).is_file,
@@ -2076,6 +2090,23 @@ class Setup:
             say("Language identification model (fastText lid.176): downloading (about 1 MB)...")
             fetch_checked(LID_URL, lid, LID_SHA256, "the language identification model")
 
+    @property
+    def denoise_file(self) -> tuple[str, int, str]:
+        return DENOISE_CPU if self.gpu.backend == "cpu" else DENOISE_GPU
+
+    def denoise_model(self) -> None:
+        name, size, sha = self.denoise_file
+        target = self.models_dir / DENOISE_DIR / name
+        if target.is_file():
+            say("Noise removal model (Inworld Voice Isolator): present.")
+        else:
+            say(f"Noise removal model (Inworld Voice Isolator): downloading (about {size / 1e6:.0f} MB, resumable)...")
+            expect_download(size)
+            fetch_checked(DENOISE_URL.format(name), target, sha, "the noise removal model")
+        for other in (DENOISE_GPU, DENOISE_CPU):
+            if other[0] != name:
+                (target.parent / other[0]).unlink(missing_ok=True)
+
     def speech_models(self) -> None:
         py = self.engine_python()
         if not py.exists():
@@ -2853,6 +2884,8 @@ class Setup:
             )
         if not (self.models_dir / "whisper" / WHISPER_FILE).is_file():
             say("Whisper turbo checkpoint: not downloaded yet (setup fetches it; otherwise the first Redub does).")
+        if not (self.models_dir / DENOISE_DIR / self.denoise_file[0]).is_file():
+            say("Noise removal model: not downloaded yet (run setup again to add it).")
         if has("music_removal"):
             demucs = self.models_dir / DEMUCS_DIR / DEMUCS_FILE
             if demucs.is_file() and demucs.stat().st_size == DEMUCS_SIZE:
@@ -3409,6 +3442,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if has("omnivoice"):
             plan.append(("omnivoice", "OmniVoice: model", t("setup.step.omnivoice")))
         plan.append(("whisper", "Speech recognition (Whisper)", t("setup.step.whisper")))
+        plan.append(("denoise", "Noise removal model", t("setup.step.denoise")))
         if has("translation"):
             plan.append(("speech_models", "Translation model", t("setup.step.speech_models")))
         if better:
@@ -3482,6 +3516,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if has("omnivoice"):
                 attempt("omnivoice", setup.omnivoice_models)
             attempt("whisper", setup.whisper_model)
+            attempt("denoise", setup.denoise_model)
             if has("translation"):
                 attempt("speech_models", setup.speech_models)
             if better:
@@ -3489,7 +3524,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if has("music_removal"):
                 attempt("separation", setup.separation_model)
     else:
-        skipped("omnivoice", "whisper", "speech_models", "better_translation", "separation")
+        skipped("omnivoice", "whisper", "denoise", "speech_models", "better_translation", "separation")
     if has("cast") and attempt("cast_runtime", setup.cast_runtime):
         if models:
             attempt("cast_model", setup.cast_model)

@@ -1759,5 +1759,9 @@
   "dialog.filter_books_text": "书籍和文本",
   "dialog.add_photos": "添加照片",
   "dialog.replace_photo": "替换照片",
-  "dialog.filter_images": "图片"
+  "dialog.filter_images": "图片",
+  "record.noise_original": "原始录音",
+  "record.noise_removed": "去除噪音",
+  "record.noise_removing": "正在去除噪声…",
+  "record.noise_not_removed": "无法去除噪音。录音保持原样。"
 }

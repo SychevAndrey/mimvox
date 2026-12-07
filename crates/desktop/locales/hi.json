@@ -1823,5 +1823,9 @@
   "dialog.filter_books_text": "किताबें और टेक्स्ट",
   "dialog.add_photos": "फ़ोटो जोड़ें",
   "dialog.replace_photo": "फ़ोटो बदलें",
-  "dialog.filter_images": "इमेज"
+  "dialog.filter_images": "इमेज",
+  "record.noise_original": "मूल",
+  "record.noise_removed": "बिना शोर",
+  "record.noise_removing": "शोर हटाया जा रहा है…",
+  "record.noise_not_removed": "शोर हटाया नहीं जा सका। रिकॉर्डिंग पहले जैसी ही है।"
 }

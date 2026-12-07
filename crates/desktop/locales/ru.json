@@ -1887,5 +1887,9 @@
   "dialog.filter_books_text": "Книги и текст",
   "dialog.add_photos": "Добавить фото",
   "dialog.replace_photo": "Заменить фото",
-  "dialog.filter_images": "Изображения"
+  "dialog.filter_images": "Изображения",
+  "record.noise_original": "Оригинал",
+  "record.noise_removed": "Без шума",
+  "record.noise_removing": "Удаляем шум…",
+  "record.noise_not_removed": "Не удалось убрать шум. Запись осталась как была."
 }

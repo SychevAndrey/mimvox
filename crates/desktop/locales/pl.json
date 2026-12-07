@@ -1887,5 +1887,9 @@
   "dialog.filter_books_text": "Książki i tekst",
   "dialog.add_photos": "Dodaj zdjęcia",
   "dialog.replace_photo": "Zastąp zdjęcie",
-  "dialog.filter_images": "Obrazy"
+  "dialog.filter_images": "Obrazy",
+  "record.noise_original": "Oryginał",
+  "record.noise_removed": "Bez szumu",
+  "record.noise_removing": "Usuwanie szumu…",
+  "record.noise_not_removed": "Nie udało się usunąć szumu. Nagranie zostało bez zmian."
 }

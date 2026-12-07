@@ -251,6 +251,8 @@ the quick check, and only then delete the old directory.
                                              #  "training_paused", see Pause and resume)
 <data>/voices/<voice_id>/reference.wav       # the 15-20 s clip the speech model copies tempo and manner from (picked by dataset.add/remove, or by voices.set_reference)
 <data>/voices/<voice_id>/dataset/part<N>.wav # recorded parts (N from 1), trimmed and normalised
+<data>/voices/<voice_id>/original/part<N>.wav # a part's recording while dataset/part<N>.wav holds it without background noise (dataset.clean)
+<data>/voices/<voice_id>/clean/part<N>.wav   # a part's copy without background noise while dataset/part<N>.wav holds the recording again
 <data>/voices/<voice_id>/dataset/meta.json   # per-part quality results, speaking rate, candidate reference windows, the chosen reference,
                                              #  and "media": the media pool (files, best windows), see Reference from media
 <data>/voices/<voice_id>/reference_media.wav # optional media pool (voices.reference_from_media): many media files of the speaker,
@@ -278,6 +280,10 @@ the quick check, and only then delete the old directory.
 <data>/runtime/models/demucs/hdemucs_high_trained.pt  # Hybrid Demucs (torchaudio HDEMUCS_HIGH_MUSDB_PLUS, 335 MB, SHA-256
                                              #  a004b279...7816) for remove_music; fetched by setup over HTTPS (resumable
                                              #  .part file next to it); never auto-downloaded, missing -> music not removed
+<data>/runtime/models/voice-isolator/        # Inworld Voice Isolator v1 for dataset.clean: denoiser.safetensors (offline, 256 MB)
+                                             #  with a GPU, denoiser_realtime.safetensors (233 MB) on a CPU; fetched by setup
+                                             #  over HTTPS at a pinned revision with its SHA-256; never auto-downloaded
+<data>/tmp/clean-<voice_id>-part<N>.wav      # the copy without noise while dataset.clean writes it
 <data>/tmp/separate-<job>/                   # mix.npy / vocals.npy of the file being separated (deleted after each file)
 <data>/runtime/engine/.venv/                 # the engine environment (setup): engine, OmniVoice worker, speech worker
 <data>/runtime/models/omnivoice/             # OmniVoice weights k2-fsa/OmniVoice (3.3 GB), fetched by setup with `hf download`; never auto-downloaded
@@ -757,7 +763,7 @@ in the order quick, standard, pro.
 `expected_s` (the estimated reading time of the text) adds a "shorter than expected" warning below 60 percent of it.
 Errors: `not_found` (no such file), `bad_request` (unreadable or empty audio).
 
-### `dataset.add` / `dataset.remove` / `dataset.summary`
+### `dataset.add` / `dataset.remove` / `dataset.summary` / `dataset.clean`
 - `dataset.add {"voice_id","part_index","path","expected_s"?,"start_over"?,"language"?}`: with `start_over` the voice
   first loses everything but its id, name and creation time (recordings, reference clips, media pool, trained model)
   and takes `language`; then the part is added as usual. Otherwise it reads any audio file (also the audio track of a
@@ -767,10 +773,19 @@ Errors: `not_found` (no such file), `bad_request` (unreadable or empty audio).
   `reference.wav` (see [Reference clip](#reference-clip-voicesreference_candidates--voicesset_reference): a 15-20 s
   window scored by SNR, speaking rate near the voice's median, few long pauses and the part's reading-text title; a
   manual choice is kept). The verdict is about the trimmed take.
-  -> `{"part":{"index","duration_s","verdict","issues"},"summary":{...}}`. `bad_request` for takes under 0.3 s or below
-  16 kHz; `not_found` for an unknown voice or file.
+  -> `{"part":{"index","duration_s","verdict","issues","clean"},"summary":{...}}`. `bad_request` for takes under 0.3 s
+  or below 16 kHz; `not_found` for an unknown voice or file.
 - `dataset.remove {"voice_id","part_index"}` -> `{"summary":{...}}` (removing a missing part is not an error).
-- `dataset.summary {"voice_id"}` -> `{"total_minutes","usable_minutes","parts":[{"index","duration_s","verdict","issues"}],
+- `dataset.clean {"voice_id","part_index","clean"}`: with `"clean":true` the speech worker removes the background noise
+  from `part<N>.wav` (Inworld Voice Isolator: the offline checkpoint on a GPU, the realtime one on a CPU, about 3 s for
+  each second of audio; the request returns when it is done), the copy is normalised and becomes `part<N>.wav`, and the
+  recording moves to `original/part<N>.wav`; with `false` the recording comes back and the copy waits in
+  `clean/part<N>.wav`, so the next `true` takes it without running the model again. Asking for the side already in
+  place changes nothing. The part's verdict, issues and reference windows
+  follow the file in place, and `reference.wav` is cut again from it (a manual choice keeps its window). A new
+  `dataset.add` of the part or `dataset.remove` drops the kept recording and the kept copy. -> as `dataset.add`; `not_found` for a missing
+  part, `not_ready` when setup has not installed the noise removal model.
+- `dataset.summary {"voice_id"}` -> `{"total_minutes","usable_minutes","parts":[{"index","duration_s","verdict","issues","clean"}],
   "level":"too_short|zero_shot|trainable|great","message","recommended_epochs","has_reference","reference"?}`
   - `usable_minutes` counts only parts whose verdict is not `bad`; `level` is computed from it (under 0.5 min
     `too_short`, under 3 `zero_shot`, under 10 `trainable`, else `great`).
@@ -778,6 +793,7 @@ Errors: `not_found` (no such file), `bad_request` (unreadable or empty audio).
     `epochs: null` would use (`300 * sqrt(6.4 / minutes)` clamped to 150..450, rounded to 10).
   - `has_reference`: `reference.wav` exists. `reference` (present only then): `{"part","start_s","end_s","duration_s"}`,
     the clip cut from that part (plus `"manual":true` after `voices.set_reference`, `"rate"` and `"pauses"` when known). A clip from the media pool is `{"source":"media","start_s","end_s","duration_s","manual":true,"pool","file","title",...}` (no `part`). After `voices.import` with a `reference_path` it can describe an older choice.
+  - `clean`: the part holds the copy without background noise (`dataset.clean`).
   - Parts copied into `dataset/` by hand are analysed on the first summary.
 
 ### `train.start` / `train.pause` / `train.resume` / `train.cancel`

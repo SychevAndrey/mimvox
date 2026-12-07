@@ -1,4 +1,5 @@
-"""Speech worker: Whisper, NLLB-200 and Hybrid Demucs. Standalone: imports nothing from ``mimvox_engine``.
+"""Speech worker: Whisper, NLLB-200, Hybrid Demucs and Inworld Voice Isolator. Standalone: imports nothing from
+``mimvox_engine``.
 
     python -I speech_worker.py --models-root <data>/runtime/models
 
@@ -20,6 +21,9 @@ Ops (all params optional unless stated):
                                                                                -> {"device","seconds","channels",
                                                                                    "elapsed_s","peak_vram_gb"}
                    (vocals in "out", drums + bass + other in "background_out", both shaped like "audio")
+  denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"mps"}
+              -> {"device","mode","seconds","elapsed_s"}
+                   ("out" holds "audio" without its background noise, mono, at the same rate and length)
   release_gpu / unload                                                         -> {"free_gb"}
   status                                                                       -> {"asr","mt","sep","translators",
                                                                                    "rss_gb","peak_rss_gb","free_gb"}
@@ -74,6 +78,12 @@ SEP_SOURCES = ("drums", "bass", "other", "vocals")
 SEP_SR = 44100
 SEP_SEGMENT_S = 10.0
 SEP_OVERLAP = 0.25
+# Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
+DENOISE_DIR = Path(args.models_root) / "voice-isolator"
+DENOISE_FILES = (("denoiser.safetensors", "offline"), ("denoiser_realtime.safetensors", "streaming"))
+# The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),
+# as fast and the same to the ear.
+DENOISE_CHUNK_S = 2.0
 SPLIT_OVER_CHARS = 160  # NLLB drops content of long inputs
 MERGE_MIN_CHARS = 50
 JOIN_MAX_TEXTS = 4
@@ -184,6 +194,7 @@ class Slot:
 ASR = [None]
 MT = [None]
 SEP = [None]
+DENOISE = [None]
 _half_broken = [False]  # the fp16 Whisper loader failed once: use the stock loader from then on
 
 
@@ -197,10 +208,11 @@ def unload(which):
 
 
 def unload_all(reason=""):
-    had = ASR[0] is not None or MT[0] is not None or SEP[0] is not None
+    had = any(slot[0] is not None for slot in (ASR, MT, SEP, DENOISE))
     unload(ASR)
     unload(MT)
     unload(SEP)
+    unload(DENOISE)
     collect()
     if had:
         log(f"models unloaded ({reason or 'requested'}); {free_vram_gb():.1f} GB VRAM free")
@@ -907,6 +919,77 @@ def op_separate_vocals(req):
     }
 
 
+def ensure_denoise(gpu):
+    found = [(DENOISE_DIR / name, mode) for name, mode in DENOISE_FILES if (DENOISE_DIR / name).is_file()]
+    if not found:
+        log(f"no checkpoint in {DENOISE_DIR}")
+        raise OpError(
+            "model_missing",
+            "The noise removal model is not installed. Run the setup update.",
+            reason="noise_removal_missing",
+        )
+    path, mode = found[0]
+    want = gpu or "cpu"
+    slot = DENOISE[0]
+    if slot is not None and slot.key == str(path) and (slot.device == want or want != "cpu"):
+        return slot
+    unload(DENOISE)
+    from inworld.voice_isolation import VoiceIsolator
+
+    t0 = time.time()
+
+    def load(dev):
+        return VoiceIsolator(str(path), device=dev, mode=mode)
+
+    if want == "mps":
+        try:
+            model, device = load("mps"), "mps"
+        except Exception as exc:  # torch raises several types for an operation MPS lacks
+            log(f"the voice isolator does not run on MPS ({exc}): using the CPU")
+            model, device = load("cpu"), "cpu"
+    elif want == "cuda":
+        # No room: the engine frees the other workers' models and asks again, else asks for the CPU.
+        model, device = place(load, True, ASR, MT, SEP, cpu=False)
+        if model is None:
+            raise _torch().cuda.OutOfMemoryError("no room on the graphics card for the voice isolator")
+    else:
+        model, device = load("cpu"), "cpu"
+    collect()
+    log(f"voice isolator ({mode}) loaded on {device} in {time.time() - t0:.1f}s")
+    DENOISE[0] = Slot(str(path), model, device)
+    return DENOISE[0]
+
+
+def op_denoise(req):
+    import numpy as np
+    import soundfile as sf
+
+    torch = _torch()
+    y, sr = sf.read(req["audio"], dtype="float32", always_2d=True)
+    y = y.mean(axis=1)
+    check_cancel()
+    slot = ensure_denoise(req.get("gpu"))
+    t1 = time.time()
+    try:
+        with torch.inference_mode():
+            pieces = {"chunk_seconds": DENOISE_CHUNK_S} if slot.obj.mode == "offline" else {}
+            out = slot.obj.isolate(y, sr, **pieces)
+    except torch.cuda.OutOfMemoryError:
+        unload(DENOISE)
+        raise
+    out = out.float().cpu().numpy() if hasattr(out, "cpu") else np.asarray(out, dtype=np.float32)
+    out = out.reshape(-1)[: len(y)]
+    out = np.pad(out, (0, len(y) - len(out)))
+    elapsed = time.time() - t1
+    dest = Path(req["out"])
+    part = dest.with_name(dest.name + ".part")
+    sf.write(part, out, sr, format="WAV", subtype="FLOAT")
+    part.replace(dest)
+    mode = slot.obj.mode
+    log(f"removed noise from {len(y) / sr:.1f}s of audio in {elapsed:.1f}s on {slot.device} ({mode})")
+    return {"device": slot.device, "mode": mode, "seconds": round(len(y) / sr, 2), "elapsed_s": round(elapsed, 2)}
+
+
 def op_status(_req):
     cur, peak = rss_gb()
     return {
@@ -914,6 +997,7 @@ def op_status(_req):
         "mt": None if MT[0] is None else {"translator": MT[0].key, "device": MT[0].device},
         "translators": [n for n in MT_MODELS if mt_installed(n)],
         "sep": None if SEP[0] is None else {"device": SEP[0].device},
+        "denoise": None if DENOISE[0] is None else {"device": DENOISE[0].device},
         "rss_gb": round(cur, 2),
         "peak_rss_gb": round(peak, 2),
         "free_gb": round(free_vram_gb(), 2),
@@ -931,6 +1015,7 @@ OPS = {
     "detect_language": op_detect_language,
     "translate": op_translate,
     "separate_vocals": op_separate_vocals,
+    "denoise": op_denoise,
     "status": op_status,
     "release_gpu": op_release,
     "unload": op_release,

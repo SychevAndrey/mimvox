@@ -25,9 +25,9 @@ use widgets::Tone;
 pub use fixtures::{
     scene_files_ask, scene_files_done, scene_files_hover, scene_files_working, scene_import_checking,
     scene_import_drop, scene_import_saved, scene_language_menu, scene_language_uk, scene_mic_open, scene_mic_picker,
-    scene_mic_warning, scene_new_voice, scene_notice_saved, scene_other_language, scene_own_text, scene_own_text_uk,
-    scene_picker, scene_quick_ready, scene_recording, scene_recording_loud, scene_rejected, scene_saved_with_issues,
-    scene_session_uk, scene_summary_ready,
+    scene_mic_warning, scene_new_voice, scene_noise_removed, scene_notice_saved, scene_other_language, scene_own_text,
+    scene_own_text_uk, scene_picker, scene_quick_ready, scene_recording, scene_recording_loud, scene_rejected,
+    scene_saved_with_issues, scene_session_uk, scene_summary_ready,
 };
 
 #[allow(dead_code)]
@@ -134,6 +134,7 @@ pub struct SummaryPart {
     pub duration_s: f32,
     pub verdict: Verdict,
     pub issues: Vec<String>,
+    pub clean: bool,
 }
 
 #[allow(dead_code)]
@@ -180,6 +181,9 @@ pub struct Take {
     pub path: Option<PathBuf>,
     pub error: Option<String>,
     pub imported: Option<String>,
+    /// The part holds its copy without background noise.
+    pub clean: bool,
+    pub cleaning: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -240,6 +244,7 @@ enum Pending {
     Check { part: usize, path: PathBuf },
     Add { part: usize, dest: PathBuf },
     Combine { part: usize },
+    Clean { part: usize, resume: Option<f32> },
     Summary,
 }
 
@@ -305,6 +310,8 @@ pub struct RecordState {
     capture_seq: u64,
     pending: HashMap<u64, Pending>,
     outbox: Vec<(String, Value, Pending)>,
+    /// After switching a take between its recording and its copy without noise: play it on from here.
+    resume: Option<(usize, f32)>,
     voices_dirty: bool,
 }
 
@@ -347,6 +354,7 @@ fn parse_summary(v: &Value) -> Summary {
                         duration_s: f(p, "duration_s"),
                         verdict: Verdict::parse(st(p, "verdict")),
                         issues: str_list(p, "issues"),
+                        clean: p.get("clean").and_then(Value::as_bool).unwrap_or(false),
                     })
                     .collect()
             })
@@ -417,6 +425,7 @@ impl RecordState {
                 self.creating_voice = false;
                 self.files.stage = FilesStage::Failed { message: t("record.engine_not_running") };
             }
+            Pending::Clean { part, .. } => self.clean_failed(part, &t("record.engine_not_running")),
             Pending::Summary => {}
         }
     }
@@ -694,6 +703,13 @@ impl RecordState {
         self.request("recording.check", json!({ "path": path, "expected_s": expected }), Pending::Check { part, path });
     }
 
+    fn clean_failed(&mut self, part: usize, msg: &str) {
+        if let Some(t) = self.takes.get_mut(part) {
+            t.cleaning = false;
+        }
+        self.notice = Some((msg.to_owned(), Tone::Danger));
+    }
+
     fn set_take_failed(&mut self, part: usize, msg: &str) {
         if let Some(t) = self.takes.get_mut(part) {
             t.status = TakeStatus::Failed;
@@ -757,6 +773,11 @@ impl RecordState {
                 t.verdict = Some(p.verdict);
                 t.issues = p.issues.clone();
                 t.path = path;
+            }
+        }
+        for p in &sum.parts {
+            if let Some(t) = (p.index as usize).checked_sub(1).and_then(|i| self.takes.get_mut(i)) {
+                t.clean = p.clean;
             }
         }
         let have: Vec<usize> = sum.parts.iter().map(|p| p.index as usize).collect();
@@ -904,6 +925,26 @@ impl RecordState {
                     }
                 }
             }
+            (Pending::Clean { part, resume }, Ok(v)) => {
+                if let Some(t) = self.takes.get_mut(part) {
+                    t.cleaning = false;
+                    t.clean = v.pointer("/part/clean").and_then(Value::as_bool).unwrap_or(t.clean);
+                    if let Some(vd) = v.pointer("/part/verdict").and_then(Value::as_str) {
+                        t.verdict = Some(Verdict::parse(vd));
+                    }
+                    if let Some(p) = v.get("part") {
+                        t.issues = str_list(p, "issues");
+                    }
+                }
+                if let Some(s) = v.get("summary") {
+                    self.summary = Some(parse_summary(s));
+                    self.voices_dirty = true;
+                }
+                self.resume = resume.map(|pos| (part, pos));
+            }
+            (Pending::Clean { part, .. }, Err(e)) => {
+                self.clean_failed(part, &errors::say_or(e, &t("record.noise_not_removed")))
+            }
             (Pending::Summary, Ok(v)) => {
                 let s = parse_summary(v.get("summary").unwrap_or(v));
                 self.apply_summary(s);
@@ -959,6 +1000,7 @@ impl RecordState {
         if let Some(t) = self.takes.get_mut(part) {
             t.status = TakeStatus::Saved;
             t.path = Some(dest);
+            t.clean = v.pointer("/part/clean").and_then(Value::as_bool).unwrap_or(false);
             if let Some(d) = dur {
                 t.duration_s = d;
             }
@@ -1135,6 +1177,25 @@ pub fn rerecord(s: &mut AppState) {
 
 fn current_take(s: &AppState) -> Option<PathBuf> {
     s.record.takes.get(s.record.current).and_then(|t| t.path.clone())
+}
+
+/// The current take's recording (`false`) or its copy without background noise (`true`) becomes the part; playback
+/// goes on at the same place in the other one.
+pub fn use_clean(s: &mut AppState, clean: bool) {
+    let part = s.record.current;
+    let Some(take) = s.record.takes.get(part) else { return };
+    let (Some(path), Some(voice)) = (take.path.clone(), s.record.voice_id.clone()) else { return };
+    if take.clean == clean || take.cleaning || take.status != TakeStatus::Saved {
+        return;
+    }
+    let resume =
+        s.playbar.now.as_ref().filter(|n| n.path == path && super::playbar::playing(s, &path)).map(|n| n.pos_s);
+    super::playbar::stop_path(s, &[&path]);
+    if let Some(t) = s.record.takes.get_mut(part) {
+        t.cleaning = true;
+    }
+    let params = json!({"voice_id": voice, "part_index": part + 1, "clean": clean});
+    s.record.request("dataset.clean", params, Pending::Clean { part, resume });
 }
 
 pub fn toggle_play(s: &mut AppState) {
@@ -1338,6 +1399,12 @@ pub fn settle(s: &mut AppState) -> bool {
         changed = true;
     }
     changed |= mic::settle(s);
+    if let Some((part, pos)) = s.record.resume.take()
+        && part == s.record.current
+    {
+        toggle_play(s);
+        super::playbar::seek(s, pos);
+    }
     let playing = current_take(s).is_some_and(|p| super::playbar::playing(s, &p));
     if playing != s.record.playing {
         s.record.playing = playing;
@@ -1496,5 +1563,30 @@ mod language_tests {
         assert_eq!(plain_name(&s, "fr"), "My voice (French) #1");
         s.shell.voices[0].name = "My voice (French) #1".into();
         assert_eq!(plain_name(&s, "fr"), "My voice (French) #2");
+    }
+
+    #[test]
+    fn a_take_goes_back_to_its_recording_and_ignores_clicks_meanwhile() {
+        let mut s = state(1);
+        let take = Take { status: TakeStatus::Saved, path: Some("part1.wav".into()), clean: true, ..Take::default() };
+        s.record.takes = vec![take];
+        use_clean(&mut s, true);
+        assert!(s.record.outbox.is_empty());
+
+        use_clean(&mut s, false);
+        let (method, params, what) = s.record.outbox.pop().unwrap();
+        assert_eq!(method, "dataset.clean");
+        assert_eq!(params, json!({"voice_id": "huyang", "part_index": 1, "clean": false}));
+        assert!(s.record.takes[0].cleaning);
+        use_clean(&mut s, false);
+        assert!(s.record.outbox.is_empty());
+
+        s.record.pending.insert(7, what);
+        let part = json!({"index": 1, "verdict": "warn", "issues": ["Background noise"], "clean": false});
+        s.record.on_response(7, &Ok(json!({ "part": part })));
+        let t = &s.record.takes[0];
+        assert!(!t.cleaning && !t.clean);
+        assert_eq!((t.verdict, t.issues.as_slice()), (Some(Verdict::Warn), ["Background noise".to_owned()].as_slice()));
+        assert_eq!(s.record.resume, None);
     }
 }

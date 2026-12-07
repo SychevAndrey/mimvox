@@ -1823,5 +1823,9 @@
   "dialog.filter_books_text": "Livres et texte",
   "dialog.add_photos": "Ajouter des photos",
   "dialog.replace_photo": "Remplacer la photo",
-  "dialog.filter_images": "Images"
+  "dialog.filter_images": "Images",
+  "record.noise_original": "Original",
+  "record.noise_removed": "Sans bruit",
+  "record.noise_removing": "Suppression du bruit…",
+  "record.noise_not_removed": "Le bruit n'a pas pu être supprimé. L'enregistrement reste tel quel."
 }

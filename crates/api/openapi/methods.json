@@ -2066,6 +2066,10 @@
                   "type": "string",
                   "description": "Issue"
                 }
+              },
+              "clean": {
+                "type": "boolean",
+                "description": "The part holds its copy without background noise (dataset.clean)"
               }
             },
             "required": [
@@ -2118,6 +2122,183 @@
                         "type": "string",
                         "description": "Issue"
                       }
+                    },
+                    "clean": {
+                      "type": "boolean",
+                      "description": "The part holds its copy without background noise (dataset.clean)"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "duration_s",
+                    "verdict",
+                    "issues"
+                  ]
+                }
+              },
+              "level": {
+                "type": "string",
+                "description": "Dataset level from usable minutes (under 0.5 too_short, under 3 zero_shot, under 10 trainable, else great)",
+                "enum": [
+                  "too_short",
+                  "zero_shot",
+                  "trainable",
+                  "great"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Plain-language message"
+              },
+              "recommended_epochs": {
+                "type": "integer",
+                "description": "0 below 3 usable minutes, else what train.start with epochs null would use"
+              },
+              "has_reference": {
+                "type": "boolean",
+                "description": "reference.wav exists"
+              },
+              "reference": {
+                "type": "object",
+                "description": "Present only with has_reference: the clip in use, from a part {part,start_s,end_s,duration_s,manual?,rate?,pauses?} or from the media pool {source:\"media\",start_s,end_s,duration_s,manual:true,pool,file,title,...}"
+              }
+            },
+            "required": [
+              "total_minutes",
+              "usable_minutes",
+              "parts",
+              "level",
+              "message",
+              "recommended_epochs",
+              "has_reference"
+            ]
+          }
+        },
+        "required": [
+          "part",
+          "summary"
+        ]
+      }
+    },
+    {
+      "name": "dataset.clean",
+      "summary": "Use a part's copy without background noise, or its recording",
+      "description": "clean true: the engine removes the background noise from dataset/part<N>.wav with Inworld Voice Isolator (on the GPU; on a CPU about 3 s for each second of audio), the copy is normalised and becomes the part, and the recording moves to original/part<N>.wav; clean false: the recording comes back and the copy is kept in clean/part<N>.wav, so the next clean true is instant. Asking for the side already in place changes nothing. The verdict, issues and reference clip follow the file in place (a manual reference keeps its window). A new dataset.add of the part or dataset.remove drops the kept recording and copy. not_found for a missing part; not_ready when setup has not installed the noise removal model.",
+      "job": false,
+      "params": {
+        "type": "object",
+        "properties": {
+          "voice_id": {
+            "type": "string",
+            "description": "Voice id"
+          },
+          "part_index": {
+            "type": "integer",
+            "description": "Part number (from 1)",
+            "minimum": 1
+          },
+          "clean": {
+            "type": "boolean",
+            "description": "true: use the copy without background noise; false: use the recording"
+          }
+        },
+        "required": [
+          "voice_id",
+          "part_index",
+          "clean"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "object",
+            "description": "A recorded part",
+            "properties": {
+              "index": {
+                "type": "integer",
+                "description": "Part index (from 1)"
+              },
+              "duration_s": {
+                "type": "number",
+                "description": "Duration, seconds"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "Quality verdict",
+                "enum": [
+                  "ok",
+                  "warn",
+                  "bad"
+                ]
+              },
+              "issues": {
+                "type": "array",
+                "description": "Plain-language issues",
+                "items": {
+                  "type": "string",
+                  "description": "Issue"
+                }
+              },
+              "clean": {
+                "type": "boolean",
+                "description": "The part holds its copy without background noise (dataset.clean)"
+              }
+            },
+            "required": [
+              "index",
+              "duration_s",
+              "verdict",
+              "issues"
+            ]
+          },
+          "summary": {
+            "type": "object",
+            "description": "Dataset summary",
+            "properties": {
+              "total_minutes": {
+                "type": "number",
+                "description": "Recorded minutes"
+              },
+              "usable_minutes": {
+                "type": "number",
+                "description": "Minutes of parts whose verdict is not bad"
+              },
+              "parts": {
+                "type": "array",
+                "description": "Recorded parts",
+                "items": {
+                  "type": "object",
+                  "description": "A recorded part",
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "description": "Part index (from 1)"
+                    },
+                    "duration_s": {
+                      "type": "number",
+                      "description": "Duration, seconds"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "description": "Quality verdict",
+                      "enum": [
+                        "ok",
+                        "warn",
+                        "bad"
+                      ]
+                    },
+                    "issues": {
+                      "type": "array",
+                      "description": "Plain-language issues",
+                      "items": {
+                        "type": "string",
+                        "description": "Issue"
+                      }
+                    },
+                    "clean": {
+                      "type": "boolean",
+                      "description": "The part holds its copy without background noise (dataset.clean)"
                     }
                   },
                   "required": [
@@ -2241,6 +2422,10 @@
                         "type": "string",
                         "description": "Issue"
                       }
+                    },
+                    "clean": {
+                      "type": "boolean",
+                      "description": "The part holds its copy without background noise (dataset.clean)"
                     }
                   },
                   "required": [
@@ -2354,6 +2539,10 @@
                     "type": "string",
                     "description": "Issue"
                   }
+                },
+                "clean": {
+                  "type": "boolean",
+                  "description": "The part holds its copy without background noise (dataset.clean)"
                 }
               },
               "required": [

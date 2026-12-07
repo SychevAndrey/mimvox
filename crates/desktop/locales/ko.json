@@ -1759,5 +1759,9 @@
   "dialog.filter_books_text": "책 및 텍스트",
   "dialog.add_photos": "사진 추가",
   "dialog.replace_photo": "사진 바꾸기",
-  "dialog.filter_images": "이미지"
+  "dialog.filter_images": "이미지",
+  "record.noise_original": "원본",
+  "record.noise_removed": "잡음 제거",
+  "record.noise_removing": "소음 제거 중…",
+  "record.noise_not_removed": "잡음을 제거하지 못했습니다. 녹음은 그대로입니다."
 }

@@ -60,7 +60,7 @@ everything the app can do. Method families: hello, components.set; voices.* (lis
 export, warm, reference_candidates, set_reference, add_reference, remove_reference, reference_from_media, \
 media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; video.export, \
 video.cancel, subtitles.export; presets.list; text.analyze, text.import, text.stress; recording.check; dataset.add, dataset.remove, \
-dataset.summary; train.start, train.pause, train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; \
+dataset.summary, dataset.clean; train.start, train.pause, train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; \
 outputs.list, outputs.play, outputs.delete; formats.list, audio.export; book.start, book.resume, book.pause, \
 book.cancel, book.list, book.get, book.delete, book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, \
 redub.dub, redub.render (modes convert, respeak, subtitles), redub.cancel; shutdown. Parameters and results are \

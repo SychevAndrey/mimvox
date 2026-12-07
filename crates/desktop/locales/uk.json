@@ -1887,5 +1887,9 @@
   "dialog.filter_books_text": "Книги й текст",
   "dialog.add_photos": "Додати фото",
   "dialog.replace_photo": "Замінити фото",
-  "dialog.filter_images": "Зображення"
+  "dialog.filter_images": "Зображення",
+  "record.noise_original": "Оригінал",
+  "record.noise_removed": "Без шуму",
+  "record.noise_removing": "Видаляємо шум…",
+  "record.noise_not_removed": "Не вдалося прибрати шум. Запис лишився як був."
 }

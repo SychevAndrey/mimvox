@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import shutil
 import threading
@@ -10,7 +11,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import paths
+from .. import aio, config, paths, speech
 from ..i18n import t
 from ..registry import EngineError, method
 from . import pace, quality
@@ -26,6 +27,7 @@ MAX_RATE = 48000
 MEDIA_POOL = "reference_media.wav"
 FILES_PART_MIN = 1000  # the app numbers a recording added from files 1000 + a timestamp, away from reading parts
 
+log = logging.getLogger("mimvox.dataset")
 _LOCK = threading.RLock()
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 _PART_RE = re.compile(r"^part(\d+)\.wav$")
@@ -75,6 +77,16 @@ def _advice(bad: list[int], warn: list[int], files: list[int]) -> str:
 
 def _part_path(vdir: str | Path, n: int) -> Path:
     return _ddir(vdir) / f"part{n}.wav"
+
+
+def _original_path(vdir: str | Path, n: int) -> Path:
+    """A part's recording with its background noise while the part holds a copy without it."""
+    return Path(vdir) / "original" / f"part{n}.wav"
+
+
+def _clean_path(vdir: str | Path, n: int) -> Path:
+    """A part's copy without background noise while the part holds its recording, so switching back is instant."""
+    return Path(vdir) / "clean" / f"part{n}.wav"
 
 
 def _meta_path(vdir: str | Path) -> Path:
@@ -302,6 +314,7 @@ def _summary(vdir: str | Path, meta: dict[str, Any]) -> dict[str, Any]:
                 "duration_s": round(dur, 2),
                 "verdict": info.get("verdict", "ok"),
                 "issues": quality.issue_texts(info.get("issues", [])),
+                "clean": _original_path(vdir, n).is_file(),
             }
         )
     stale = [k for k in meta["parts"] if int(k) not in {p["index"] for p in parts}]
@@ -390,6 +403,8 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
             _set_language(vdir, params["language"])
         _ddir(vdir).mkdir(parents=True, exist_ok=True)
         write_wav(_part_path(vdir, n), y, sr)
+        _original_path(vdir, n).unlink(missing_ok=True)
+        _clean_path(vdir, n).unlink(missing_ok=True)
         meta = _load_meta(vdir)
         others = {k: v for k, v in meta["parts"].items() if k != str(n)}
         meta["parts"][str(n)] = {
@@ -397,6 +412,7 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
             "issues": issues,
             "snr_db": round(m1["snr_db"], 1),
             "clipping_pct": round(m1["clipping_pct"], 3),
+            **({"expected_s": float(expected)} if isinstance(expected, (int, float)) else {}),
             **pace.analyse_part(y, sr, pace.voice_median_rate(others)),
         }
         _refresh_reference(vdir, meta, changed_part=n)
@@ -408,8 +424,118 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
             "duration_s": round(len(y) / sr, 2),
             "verdict": verdict,
             "issues": quality.issue_texts(issues),
+            "clean": False,
         },
         "summary": summary,
+    }
+
+
+_KEPT = ("verdict", "issues", "snr_db", "clipping_pct")
+
+
+@method("dataset.clean")
+async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
+    """``clean`` true: the part's copy without background noise takes its place and the recording is kept aside;
+    false: the recording comes back."""
+    vdir = _voice_dir(ctx, params)
+    n = _part_index(params)
+    if not isinstance(params.get("clean"), bool):
+        raise EngineError("bad_request", "Missing or invalid 'clean'.")
+    if not params["clean"] or await aio.run_io(_original_path(vdir, n).is_file):
+        return await aio.run_io(_swap_clean, vdir, n, None if not params["clean"] else False)
+    if await aio.run_io(_clean_path(vdir, n).is_file):
+        return await aio.run_io(_swap_clean, vdir, n, _clean_path(vdir, n))
+    data = config.data_dir(ctx)
+    if speech.denoiser_path(data.root) is None:
+        raise EngineError("not_ready", t("dataset.denoise_missing"))
+    part = _part_path(vdir, n)
+    if not await aio.run_io(part.is_file):
+        raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
+    from .. import tts
+
+    backend = config.backend(ctx.runtime)
+    gpu = backend if backend in ("cuda", "mps") and "paused" not in tts.models_status().values() else None
+    out = data.tmp / f"clean-{vdir.name}-part{n}.wav"
+    await aio.run_io(out.parent.mkdir, parents=True, exist_ok=True)
+    try:
+        seconds = await aio.run_io(lambda: sf.info(part).duration)
+        worker = speech.get(ctx.runtime, data.root)
+        try:
+            await worker.denoise(part, out, seconds, gpu)
+        except speech.SpeechError as exc:
+            if gpu is None or exc.code not in ("no_vram", "no_memory"):
+                raise
+            log.warning("no room on the graphics card to remove noise: using the CPU")
+            await worker.denoise(part, out, seconds, None)
+        return await aio.run_io(_swap_clean, vdir, n, out)
+    except speech.SpeechError as exc:
+        raise exc.engine_error() from None
+    except speech.Cancelled:
+        raise EngineError("cancelled", t("dataset.noise_not_removed")) from None
+    finally:
+        await aio.run_io(out.unlink, missing_ok=True)
+
+
+def _swap_clean(vdir: Path, n: int, path: Path | bool | None) -> dict[str, Any]:
+    """``path``: the copy without noise to use, None to bring the recording back, False to change nothing."""
+    with _LOCK:
+        part, original = _part_path(vdir, n), _original_path(vdir, n)
+        meta = _load_meta(vdir)
+        info = meta["parts"].get(str(n))
+        if not part.is_file() or info is None:
+            raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
+        if path is False:
+            y, sr = read_audio(part)
+            return _clean_result(vdir, meta, n, info, len(y) / sr)
+        if path is None:
+            if original.is_file():
+                _clean_path(vdir, n).parent.mkdir(exist_ok=True)
+                part.replace(_clean_path(vdir, n))
+                original.replace(part)
+                kept = info.pop("original", None)
+                if isinstance(kept, dict):
+                    info.update(kept)
+            y, sr = read_audio(part)
+        else:
+            cached = path == _clean_path(vdir, n)
+            y, sr = read_audio(path)
+            if not cached:
+                y = normalise(y, quality.measure(y, sr))
+            if not original.is_file():
+                original.parent.mkdir(exist_ok=True)
+                part.replace(original)
+                info["original"] = {k: info[k] for k in _KEPT if k in info}
+            if cached:
+                path.replace(part)
+            else:
+                write_wav(part, y, sr)
+            m = quality.measure(y, sr)
+            verdict, issues = quality.assess(m, info.get("expected_s"))
+            info.update(verdict=verdict, issues=issues, snr_db=round(m["snr_db"], 1))
+            info["clipping_pct"] = round(m["clipping_pct"], 3)
+        others = {k: v for k, v in meta["parts"].items() if k != str(n)}
+        info.update(pace.analyse_part(y, sr, pace.voice_median_rate(others)))
+        cur = meta.get("reference")
+        if isinstance(cur, dict) and cur.get("manual") and cur.get("part") == n:
+            extra = {k: v for k, v in cur.items() if k not in ("part", "start_s", "end_s", "duration_s")}
+            write_reference(vdir, meta, n, cur["start_s"], cur["end_s"], **extra)
+            _refresh_reference(vdir, meta)
+        else:
+            _refresh_reference(vdir, meta, changed_part=n)
+        _save_meta(vdir, meta)
+        return _clean_result(vdir, meta, n, info, len(y) / sr)
+
+
+def _clean_result(vdir: Path, meta: dict[str, Any], n: int, info: dict[str, Any], seconds: float) -> dict[str, Any]:
+    return {
+        "part": {
+            "index": n,
+            "duration_s": round(seconds, 2),
+            "verdict": info.get("verdict", "ok"),
+            "issues": quality.issue_texts(info.get("issues", [])),
+            "clean": _original_path(vdir, n).is_file(),
+        },
+        "summary": _summary(vdir, meta),
     }
 
 
@@ -418,9 +544,9 @@ def dataset_remove(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     vdir = _voice_dir(ctx, params)
     n = _part_index(params)
     with _LOCK:
-        path = _part_path(vdir, n)
-        if path.is_file():
-            path.unlink()
+        _part_path(vdir, n).unlink(missing_ok=True)
+        _original_path(vdir, n).unlink(missing_ok=True)
+        _clean_path(vdir, n).unlink(missing_ok=True)
         meta = _load_meta(vdir)
         meta["parts"].pop(str(n), None)
         _refresh_reference(vdir, meta, changed_part=n)

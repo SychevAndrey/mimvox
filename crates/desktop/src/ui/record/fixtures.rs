@@ -87,13 +87,14 @@ fn saved(d: f32, v: Verdict, issues: &[&str]) -> Take {
         path: Some(PathBuf::from("part.wav")),
         error: None,
         imported: None,
+        ..Take::default()
     }
 }
 
 fn summary(total: f32, parts: &[(u32, f32, Verdict)], level: Level, message: &str) -> Summary {
     let parts = parts
         .iter()
-        .map(|&(index, duration_s, verdict)| SummaryPart { index, duration_s, verdict, issues: vec![] })
+        .map(|&(index, duration_s, verdict)| SummaryPart { index, duration_s, verdict, issues: vec![], clean: false })
         .collect();
     Summary {
         total_minutes: total,
@@ -284,6 +285,13 @@ pub fn scene_saved_with_issues(s: &mut AppState) {
     ));
 }
 
+pub fn scene_noise_removed(s: &mut AppState) {
+    scene_saved_with_issues(s);
+    let take = &mut s.record.takes[2];
+    take.clean = true;
+    take.issues.remove(0);
+}
+
 pub fn scene_rejected(s: &mut AppState) {
     standard(s);
     s.record.current = 1;
@@ -296,6 +304,7 @@ pub fn scene_rejected(s: &mut AppState) {
         path: Some(PathBuf::from("take.wav")),
         error: None,
         imported: None,
+        ..Take::default()
     };
     s.record.notice = None;
 }
