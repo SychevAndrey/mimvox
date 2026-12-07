@@ -19,7 +19,9 @@ Opening a pull request means you agree to these terms.
 
 ## Ground rules
 
-- Everything in English: code, comments, documentation, UI text and commit messages.
+- Code, comments, documentation and commit messages in English. The app shows its texts in 15 languages: the app's
+  are in `crates/desktop/locales/<code>.json`, the engine's in `engine/src/mimvox_engine/locales/<code>.json`. A new
+  text goes into every language's file; tests fail when one is missing.
 - The app is event-driven: no polling loops, no `while True` with sleeps or timeouts. Background threads post events
   to the UI; the engine runs on one asyncio loop (see [docs/architecture.md](docs/architecture.md)).
 - The engine protocol in [contract/engine-protocol.md](contract/engine-protocol.md) is the source of truth: change it
