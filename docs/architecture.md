@@ -93,8 +93,8 @@ flowchart LR
   fails with `no_vram`; the engine asks the idle workers to drop their models, then stops them, and retries
   (`workerproc.make_room`, `stop_idle`); a model that still does not fit moves to the processor. When RAM runs short is
   the operating system's call (`memguard.py`). Linux: a watcher thread stops the largest worker while the kernel
-  reports memory pressure (30 % of the last second with some task waiting for memory, from `/proc/pressure/memory`)
-  and Mimvox's workers grow; the engine starts itself again in its own systemd scope with no swap and
+  reports memory pressure (30 % of the last second with some task waiting for memory, from `/proc/pressure/memory`),
+  the system reads memory back from disk in that second (`pgmajfault` in `/proc/vmstat`) and Mimvox's workers grow; the engine starts itself again in its own systemd scope with no swap and
   `OOMPolicy=continue`, so the OOM killer stops only a worker, and the engine reads such a kill from the scope's
   `memory.events`. Windows: the same watcher; it touches a ring of 1 MB slices, one per cycle, and the sign is the
   slice it touched 2 s before being out of its working set (`QueryWorkingSetEx`) and 20 times slower to touch than

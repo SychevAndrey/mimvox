@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **Training is no longer stopped for want of memory when there is plenty:** on Linux a short stall, such as a
+  training saving its progress, counted as memory running short even with most of the RAM free. Mimvox now stops a
+  model only when the computer also has to read memory back from disk.
 * **Generated speech is marked as AI-made:** every voice Speak, Book, Edit and Design make (through the API and MCP
   too) carries an inaudible watermark (Resemble AI's Perth), and its files an "AI-generated with Mimvox" tag, kept in
   exports and videos. Run setup again after updating to install it.

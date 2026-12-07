@@ -303,6 +303,29 @@ def test_the_stall_is_the_share_of_the_last_second_spent_waiting(tmp_path, monke
     assert memguard._stall() == 0.0
 
 
+@pytest.mark.parametrize(
+    ("stall_us", "faults", "short"),
+    [(500_000, 3, True), (500_000, 0, False), (100_000, 3, False)],
+    ids=["stall and read back", "stall, nothing read back", "read back, little stall"],
+)
+def test_linux_is_short_only_while_it_stalls_and_reads_memory_back(tmp_path, monkeypatch, stall_us, faults, short):
+    files = {"/proc/pressure/memory": tmp_path / "memory", "/proc/vmstat": tmp_path / "vmstat"}
+    clock = [0.0]
+    monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(memguard, "Path", lambda p: files[p])
+    monkeypatch.setattr(memguard.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(memguard, "_psi", collections.deque())
+
+    def sample(at, total_us, majflt):
+        clock[0] = at
+        files["/proc/pressure/memory"].write_text(f"some total={total_us}\nfull total=0\n", encoding="ascii")
+        files["/proc/vmstat"].write_text(f"pswpin 0\npgmajfault {majflt}\n", encoding="ascii")
+        return memguard._short()
+
+    assert sample(0.0, 0, 100) is False
+    assert sample(1.0, stall_us, 100 + faults) is short
+
+
 def test_training_starts_with_the_full_batch_on_cuda_only():
     assert training.first_batch("cuda") == (8, True)
     assert training.first_batch("cpu") == training.first_batch("mps") == (4, False)

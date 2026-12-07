@@ -1,6 +1,7 @@
 """Host memory guard. Mimvox does not decide how much memory there is or how much a model needs: the operating system
-does. Linux: while the kernel's pressure stall information says tasks wait for memory and Mimvox's workers grow, the
-largest worker is stopped and reported as out of memory; a systemd scope without swap is the kernel's backstop.
+does. Linux: while the kernel's pressure stall information says tasks wait for memory, the system reads memory back from
+disk (major page faults) and Mimvox's workers grow, the largest worker is stopped and reported as out of memory; a
+systemd scope without swap is the kernel's backstop.
 Windows has no such information, and its low-memory notification fires on ordinary paging (measured on an 8 GB laptop,
 where Chatterbox and Whisper still finished at that point); so the watcher keeps a ring of small buffers, touching one
 per cycle, and when Windows has evicted the one touched a ring ago, it is evicting memory in use, which is the computer
@@ -31,6 +32,8 @@ log = logging.getLogger("mimvox.memory")
 WATCH_S = 0.2
 # Share of the last second in which some task waited for memory (PSI). Measured on Debian with 13 GB: a normal 5 GB
 # model load peaked at 0.12, a real shortage stayed at 0.7-0.9 while 5.5 GB went to swap.
+# Measured on the 4070 machine: a training checkpoint save stalled 0.37 with 16 GB available and no major fault; on
+# Debian every crossing of 0.3 while memory filled up came with major faults in the same second.
 STALL_WINDOW_S, STALL_SHARE = 1.0, 0.3
 # Measured on an 8 GB laptop: memory used 2 s before and trimmed took at most 10x as long to touch again while Windows
 # kept it in RAM, and 21-870x once it came back from disk, before the computer stalled.
@@ -57,7 +60,7 @@ MAC_READ_BACK_SHARE = 0.25
 
 _job: dict[str, object] = {"kills": 0}
 _wake = threading.Event()
-_psi: collections.deque[tuple[float, int]] = collections.deque()
+_psi: collections.deque[tuple[float, int, int]] = collections.deque()
 _stopped: set[int] = set()  # stopped by the watcher and not gone yet
 _ring: list[int] = []
 _turn = [0]
@@ -205,7 +208,7 @@ def _short() -> bool:
     used RING_S ago coming back from disk."""
     if sys.platform == "win32":
         return _ring_slow()
-    return _stall() >= STALL_SHARE
+    return _stall() >= STALL_SHARE and _faulted()
 
 
 def _ring_slow() -> bool:
@@ -312,13 +315,28 @@ def _stall() -> float:
         return 0.0
     now = time.monotonic()
     seen = _psi
-    seen.append((now, total))
+    seen.append((now, total, _major_faults()))
     while len(seen) > 2 and now - seen[1][0] >= STALL_WINDOW_S:
         seen.popleft()
-    then, before = seen[0]
+    then, before, _ = seen[0]
     if now - then < STALL_WINDOW_S:
         return 0.0
     return (total - before) / 1e6 / (now - then)
+
+
+def _faulted() -> bool:
+    """Whether the system read memory back from disk (swap or evicted file pages) during the stall's window."""
+    return len(_psi) > 1 and _psi[-1][2] > _psi[0][2]
+
+
+def _major_faults() -> int:
+    try:
+        for line in Path("/proc/vmstat").read_text(encoding="ascii").splitlines():
+            if line.startswith("pgmajfault "):
+                return int(line.split()[1])
+    except (OSError, ValueError):
+        pass
+    return 0
 
 
 def report(when: str) -> None:
