@@ -77,7 +77,7 @@ REF_MAX_S = float(os.environ.get("MIMVOX_OMNIVOICE_REF_MAX_S", "12"))
 REF_CUT_MIN_S, REF_CUT_MAX_S, REF_CUT_TARGET_S = 7.0, REF_MAX_S, 10.0
 SIDECAR_VERSION = 3
 
-_state = {"model": None, "device": None}
+_state = {"model": None, "device": None, "whisper_fp32": False}
 _prompts = collections.OrderedDict()
 BEAT_S = 2.0
 _beat = {"at": 0.0}
@@ -244,22 +244,29 @@ def _whisper_device():
 
 
 def _with_whisper(use):
-    """Whisper turbo loaded for this call only; retried on the CPU when the GPU runs out of memory midway."""
+    """Whisper turbo loaded for this call only, as ``use(model, fp16)``. On the GPU it is fp16 unless fp16 failed here
+    before; a failed fp16 call is retried in fp32, and one out of GPU memory on the CPU."""
     import whisper
 
-    dev = _whisper_device()
-    for attempt in (dev, "cpu") if dev == "cuda" else ("cpu",):
+    device = _whisper_device()
+    half = device == "cuda" and not _state["whisper_fp32"]
+    while True:
         wm = None
         try:
-            if attempt == "cuda":
-                wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, "cuda")
-            else:
-                wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, "cpu", half=False)
-            return use(wm, attempt)
+            wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, device, half=half)
+            return use(wm, half)
         except Exception as exc:
-            if attempt != "cuda" or not kit.is_vram_error(exc):
+            if device != "cuda":
                 raise
-            _log(f"Whisper ran out of GPU memory ({exc}); transcribing the reference on the CPU")
+            if kit.is_vram_error(exc):
+                _log(f"Whisper ran out of GPU memory ({exc}); transcribing the reference on the CPU")
+                device, half = "cpu", False
+            elif half:
+                _log(f"fp16 Whisper failed ({type(exc).__name__}: {exc}); retrying with fp32 weights")
+                _state["whisper_fp32"] = True
+                half = False
+            else:
+                raise
         finally:
             del wm
             gc.collect()
@@ -267,7 +274,6 @@ def _with_whisper(use):
                 torch.cuda.empty_cache()
             if _state["device"] != "cpu" or _state["model"] is None:
                 _trim_working_set()  # Whisper's weights passed through host RAM: give those pages back now
-    raise AssertionError("unreachable")
 
 
 def _16k(x, sr):
@@ -280,7 +286,7 @@ def _16k(x, sr):
 def _transcribe(x, sr):
     """([(start, end, text)], detected language or None); the language is not forced."""
     x16 = _16k(x, sr)
-    res = _with_whisper(lambda wm, dev: wm.transcribe(x16, fp16=dev == "cuda", condition_on_previous_text=False))
+    res = _with_whisper(lambda wm, fp16: wm.transcribe(x16, fp16=fp16, condition_on_previous_text=False))
     segs = [(float(s["start"]), float(s["end"]), s["text"].strip()) for s in res["segments"] if s["text"].strip()]
     return segs, (str(res.get("language") or "").lower() or None)
 
@@ -290,10 +296,10 @@ def _detect_language(x, sr):
 
     x16 = _16k(x, sr)
 
-    def detect(wm, _dev):
+    def detect(wm, fp16):
         audio = whisper.pad_or_trim(torch.from_numpy(x16))
         mel = whisper.log_mel_spectrogram(audio, n_mels=wm.dims.n_mels).to(wm.device)
-        if next(wm.parameters()).dtype == torch.float16:
+        if fp16:
             mel = mel.half()
         _, probs = wm.detect_language(mel)
         return max(probs, key=probs.get) if probs else None

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **OmniVoice can use a new voice on cards like the GTX 1650:** the check of a new reference clip failed there,
+  because Whisper's half-precision weights give invalid results on such cards. Whisper now runs again in full
+  precision and keeps it for the rest of the session.
 * **Training is no longer stopped for want of memory when there is plenty:** on Linux a short stall, such as a
   training saving its progress, counted as memory running short even with most of the RAM free. Mimvox now stops a
   model only when the computer also has to read memory back from disk.

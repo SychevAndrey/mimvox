@@ -215,6 +215,64 @@ STUB_TORCH = textwrap.dedent("""
 
     def from_numpy(x):
         return x
+
+    _dtype = [float32]
+
+    def get_default_dtype():
+        return _dtype[0]
+
+    def set_default_dtype(dtype):
+        _dtype[0] = dtype
+
+    class device:
+        current = None
+
+        def __init__(self, name):
+            self.name = name
+
+        def __enter__(self):
+            device.current = self.name
+
+        def __exit__(self, *exc):
+            device.current = None
+
+    def load(path, **kw):
+        return {"dims": {}, "model_state_dict": {}}
+""")
+
+STUB_WHISPER = textwrap.dedent("""
+    import os, types
+    import torch
+
+    _MODELS = {"turbo": "turbo.pt"}
+
+    def _download(url, root, in_memory):
+        return url
+
+    class Whisper:
+        def __init__(self, dims):
+            self.built = (torch.device.current, torch.get_default_dtype())
+
+        def load_state_dict(self, state):
+            pass
+
+        def modules(self):
+            return []
+
+        def set_alignment_heads(self, heads):
+            pass
+
+        def eval(self):
+            return self
+
+        def transcribe(self, audio, fp16=True, **kw):
+            with open(os.environ["FAKE_WHISPER"], "a") as fh:
+                fh.write(f"{self.built[0]} {self.built[1]} fp16={fp16}\\n")
+            if self.built[1] == torch.float16:
+                raise ValueError("Expected parameter logits to satisfy the constraint, but found invalid values")
+            return {"language": "en", "segments": [{"start": 0.0, "end": 1.0, "text": "hello"}]}
+
+    model = types.SimpleNamespace(ModelDimensions=lambda **dims: dims, Whisper=Whisper, LayerNorm=type(None))
 """)
 
 STUB_OMNIVOICE = textwrap.dedent("""
@@ -256,6 +314,8 @@ def _stub_worker(tmp_path, device, load_s=0.0):
     (stubs / "omnivoice").mkdir(exist_ok=True)
     (stubs / "torch" / "__init__.py").write_text(STUB_TORCH, encoding="utf-8")
     (stubs / "omnivoice" / "__init__.py").write_text(STUB_OMNIVOICE, encoding="utf-8")
+    (stubs / "whisper.py").write_text(STUB_WHISPER, encoding="utf-8")
+    (stubs / "torchaudio.py").write_text("", encoding="utf-8")
     ref = tmp_path / "reference.wav"
     sf.write(str(ref), np.zeros(24000, dtype=np.float32), 24000)
     env = dict(
@@ -265,6 +325,7 @@ def _stub_worker(tmp_path, device, load_s=0.0):
         FAKE_LOADED=str(tmp_path / "loaded"),
         FAKE_LOAD_S=str(load_s),
         FAKE_PROMPTS=str(tmp_path / "prompts"),
+        FAKE_WHISPER=str(tmp_path / "whisper"),
     )
     argv = [
         sys.executable,
@@ -309,6 +370,24 @@ def _omnivoice_worker(tmp_path, device, ops, **kw):
 def test_cpu_speaks(tmp_path):
     load, warm, synth = _omnivoice_worker(tmp_path, "cpu", ["load", "warm", "synth"])
     assert load["device"] == "cpu" and "elapsed_s" in warm and synth["out"] == str(tmp_path / "out.wav")
+
+
+def test_whisper_failing_in_fp16_on_the_gpu_retries_in_fp32_and_stays_fp32(tmp_path):
+    async def main():
+        client, _ = _stub_worker(tmp_path, "cuda")
+        try:
+            for name in ("first.wav", "second.wav"):
+                sf.write(str(tmp_path / name), np.zeros(16000, dtype=np.float32), 16000)
+                await client.call("warm", {"ref": str(tmp_path / name)}, timeout=60.0, retry=False)
+        finally:
+            await client.close()
+
+    asyncio.run(main())
+    assert (tmp_path / "whisper").read_text().splitlines() == [
+        "cuda float16 fp16=True",
+        "cuda float32 fp16=False",
+        "cuda float32 fp16=False",
+    ]
 
 
 def _installed(monkeypatch):
