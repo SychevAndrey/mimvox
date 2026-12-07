@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **MCP lists the models:** the new `list_models` tool gives each installed voice-cloning model with its languages
+  and the speech marks it uses. The book and re-speak tools say that marks work there too, and the tools call Redub
+  Edit, as the app does.
+
 ## 0.10.0
 
 * **The app in 15 languages:** a flag button in the top bar picks the language: English, Ukrainian, Russian, German,

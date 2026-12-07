@@ -138,7 +138,8 @@ pub struct SpeakArgs {
     /// ISO 639-1 code of the text (en, uk, de, ...); default: the voice's language.
     #[serde(default)]
     pub language: Option<String>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed; default: the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
+    /// choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Format of the saved file; default wav.
@@ -213,6 +214,7 @@ pub struct ImportTextArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct Chapter {
     pub title: String,
+    /// The chapter's text; speech marks work in it as in speak's text.
     pub text: String,
 }
 
@@ -254,7 +256,8 @@ pub struct StartBookArgs {
     /// "best" (default) or "fast".
     #[serde(default)]
     pub quality: Option<Quality>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed; default: the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
+    /// choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Voice id or name that reads every male character's lines; voice then reads the narration. Needs the
@@ -385,6 +388,7 @@ pub struct Line {
     pub start: f64,
     /// Seconds.
     pub end: f64,
+    /// The line's text; speech marks work in it as in speak's text.
     pub text: String,
     /// Whisper's words of a transcript line, [start, end, word]: subtitles then follow each word, also after the text
     /// was edited.
@@ -418,7 +422,7 @@ pub struct VideoImage {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ExportVideoArgs {
-    /// One file on the API's machine: a result's audio (Speak, Design, a book chapter) or a Redub result's video.
+    /// One file on the API's machine: a result's audio (Speak, Design, a book chapter) or an Edit result's video.
     /// Give this or parts.
     #[serde(default)]
     pub path: Option<String>,
@@ -739,7 +743,8 @@ pub struct RespeakArgs {
     /// Format of the saved audio; default wav.
     #[serde(default)]
     pub format: Option<AudioFormat>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed; default: the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
+    /// choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Seconds to wait for both steps (default 1800); after that the job goes on and wait_job follows it.
@@ -788,7 +793,7 @@ pub struct ExportAudioArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListResultsArgs {
-    /// Only Speak or only Redub results; default both.
+    /// Only Speak or only Edit results (redub); default both.
     #[serde(default)]
     pub kind: Option<ResultKind>,
     /// At most this many, 1 to 500 (default 20).
@@ -1004,7 +1009,7 @@ fn stem_name(path: &str) -> String {
     if words.is_empty() { "My voice".into() } else { words }
 }
 
-/// A `redub.done` as the Redub tools answer it, with links to its video (when made) and its audio.
+/// A `redub.done` as the Edit tools answer it, with links to its video (when made) and its audio.
 fn redub_answer(job: &str, voice: Option<&Value>, r: Value, extra: Value) -> CallToolResult {
     let video = r["video_path"].as_str().unwrap_or_default().to_string();
     let audio = r["path"].as_str().unwrap_or_default().to_string();
@@ -1625,7 +1630,8 @@ impl Mimvox {
         self.voice(Some(wanted)).await
     }
 
-    /// Record's "Use recordings you already have": `media.combine` of the files, then `dataset.add` as one new part.
+    /// Voice > Record's "Use recordings you already have": `media.combine` of the files, then `dataset.add` as one new
+    /// part.
     async fn add_recordings(
         &self,
         voice_id: &str,
@@ -1773,7 +1779,7 @@ impl Mimvox {
                     "voice": voice["name"],
                     "voice_id": id,
                     "message": "training in the background (minutes to hours): follow it with wait_job (progress per \
-                                epoch) or status; Speak, Design and Redub answer not_ready until it ends",
+                                epoch) or status; Speak, Design and Edit answer not_ready until it ends",
                 }))
             }
             TrainAction::Pause => {
@@ -2143,7 +2149,7 @@ impl Mimvox {
         let mut out = Vec::new();
         for entry in list["results"].as_array().into_iter().flatten() {
             let what = match entry["kind"].as_str() {
-                Some("redub") => "Redub result",
+                Some("redub") => "Edit result",
                 _ => "Speech",
             };
             let mut about = vec![what.to_string()];
@@ -2217,6 +2223,16 @@ impl Mimvox {
         Ok(reply(self.api.rpc("voices.list", json!({})).await))
     }
 
+    #[tool(
+        description = "List the installed voice-cloning models the model argument can name: id, name, the languages \
+                       it speaks, whether it makes voices from a description (design_voice), and the speech marks \
+                       it uses; a mark the model does not use is dropped from the text.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_models(&self) -> Result<CallToolResult, ErrorData> {
+        Ok(reply(self.api.rpc("hello", json!({})).await.map(|hello| json!({ "models": hello["speech_models"] }))))
+    }
+
     #[tool(description = "Speak text in a cloned voice and wait for the result. Saves the audio in Mimvox's outputs \
                           (it shows in the app's Results) and returns its path and a mimvox://file/ link, plus the \
                           audio itself when it is at most 4 MB. Long texts can take minutes; progress is reported \
@@ -2251,7 +2267,8 @@ impl Mimvox {
                           chapter in <data>/outputs/books/<title>/, in one voice or with men_voice and women_voice \
                           reading the characters' lines. Returns the book id and its job; follow it with \
                           wait_job (progress in percent) or book_status. Only one generation runs at a time: while \
-                          a book is read, speak answers busy until it is paused.")]
+                          a book is read, speak answers busy until it is paused. Speech marks in the text work as \
+                          in speak.")]
     async fn start_book(&self, Parameters(args): Parameters<StartBookArgs>) -> Result<CallToolResult, ErrorData> {
         Ok(reply(self.start_book_inner(args).await))
     }
@@ -2295,7 +2312,7 @@ impl Mimvox {
     }
 
     #[tool(
-        description = "The latest known state of a background job (speech, book, training, Redub, reference from \
+        description = "The latest known state of a background job (speech, book, training, Edit, reference from \
                        media) as seen by this server since it started: running, done, paused or error, with its \
                        latest progress and its result.",
         annotations(read_only_hint = true)
@@ -2377,7 +2394,7 @@ impl Mimvox {
     }
 
     #[tool(description = "Keep a design take as a voice under the given name (voices.import of its designed voice, \
-                          in its language); the voice is then used like any other in speak and Redub.")]
+                          in its language); the voice is then used like any other in speak and Edit.")]
     async fn keep_design_take(&self, Parameters(args): Parameters<KeepTakeArgs>) -> Result<CallToolResult, ErrorData> {
         Ok(reply(self.keep_inner(args).await))
     }
@@ -2408,10 +2425,10 @@ impl Mimvox {
         Ok(self.export_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Burn subtitles into a video with its own sound (Redub's Subtitle video): \
+    #[tool(description = "Burn subtitles into a video with its own sound (Edit's Subtitle video): \
                           transcribes it (redub.transcribe) unless segments are given, then redub.render mode \
                           subtitles; images put pictures over the sound (fading with transitions). Returns the video's path, a \
-                          mimvox://file/ link and the lines used; the video and its sound are saved as a Redub \
+                          mimvox://file/ link and the lines used; the video and its sound are saved as an Edit \
                           result. Cancelling the call stops the job.")]
     async fn subtitle_video(
         &self,
@@ -2441,7 +2458,7 @@ impl Mimvox {
         Ok(self.export_subtitles_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Translate a video's speech and dub it in a voice (Redub's Translate & dub, redub.dub with \
+    #[tool(description = "Translate a video's speech and dub it in a voice (Edit's Translate & dub, redub.dub with \
                           output video): the new voice over the original music and sounds, optionally with the \
                           translated text drawn in. Waits for redub.done (minutes) and returns the paths of the \
                           video and its audio with mimvox://file/ links. Use only the user's own voice or one they \
@@ -2457,11 +2474,11 @@ impl Mimvox {
         Ok(self.dub_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Make a new voice from recordings of one speaker (Record's \"Use recordings you already \
-                          have\"): audio or video files on the API's machine are cleaned (background music removed \
-                          from videos when a GPU is there), joined (up to 20 minutes) and kept as the voice's \
-                          recordings; the best clip becomes its reference and, unless language is given, the \
-                          language spoken is heard in them. Answers the voice, which speaks at once (speak), and its \
+    #[tool(description = "Make a new voice from recordings of one speaker (Voice > Record's \"Use recordings you \
+                          already have\"): audio or video files on the API's machine are cleaned (background music \
+                          removed from videos when a GPU is there), joined (up to 20 minutes) and kept as the voice's \
+                          recordings; the best clip becomes its reference and, unless language is given, the language \
+                          spoken is heard in them. Answers the voice, which speaks at once (speak), and its \
                           recordings; more of them (voice_recordings add) make it closer, and from about 3 minutes \
                           train_voice trains it. With bundle instead, imports a voice bundle (.mimvoice). Only the \
                           user's own voice or one whose owner gave explicit permission.")]
@@ -2494,7 +2511,7 @@ impl Mimvox {
 
     #[tool(description = "Train a voice's own voice-conversion model (RVC) from its recordings, for a closer \
                           likeness; it needs about 3 usable minutes (voice_recordings list). start answers at once \
-                          with the job: training takes minutes to hours, and Speak, Design and Redub answer not_ready \
+                          with the job: training takes minutes to hours, and Speak, Design and Edit answer not_ready \
                           until it ends; follow it with wait_job (progress per epoch) or status. pause stops at the \
                           next checkpoint and resume goes on from there, also after a restart. cancel stops the \
                           training that runs (one runs at a time) or, when none does, discards this voice's paused \
@@ -2519,7 +2536,7 @@ impl Mimvox {
         Ok(self.transcribe_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Speak a file's speech again in a voice, each line at its original time (Redub's \
+    #[tool(description = "Speak a file's speech again in a voice, each line at its original time (Edit's \
                           Re-speak): the given segments (transcribe's lines, edited), else the file is transcribed \
                           first and, with translate_to, translated. A video source gives a video with the new voice \
                           over its original music and sounds (output audio: the sound alone). Waits for redub.done \
@@ -2536,7 +2553,7 @@ impl Mimvox {
         Ok(self.respeak_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Turn the speech of an audio or video file into a trained voice (Redub's Convert voice): \
+    #[tool(description = "Turn the speech of an audio or video file into a trained voice (Edit's Convert voice): \
                           the same delivery and timing in the voice's timbre; only a voice train_voice trained can do \
                           it. A video source gives a video with the converted voice over its original music and \
                           sounds. Waits for redub.done and returns the paths with mimvox://file/ links. Use only the \
@@ -2560,7 +2577,7 @@ impl Mimvox {
     }
 
     #[tool(
-        description = "The saved results (Speak's and Redub's Results), newest first: kind, path, video_path, \
+        description = "The saved results (Speak's and Edit's Results), newest first: kind, path, video_path, \
                        voice, text or mode, length, created, with mimvox://file/ links (uri, video_uri). For older \
                        ones pass before: the created of the last entry.",
         annotations(read_only_hint = true)
@@ -2571,7 +2588,7 @@ impl Mimvox {
 
     #[tool(
         description = "Delete a saved result (its trash button in the app): the file at path in <data>/outputs \
-                       and the files of the same result beside it (a Redub result's video and audio, its record). \
+                       and the files of the same result beside it (a Edit result's video and audio, its record). \
                        Returns the paths deleted.",
         annotations(destructive_hint = true)
     )]

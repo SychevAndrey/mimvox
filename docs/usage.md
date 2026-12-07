@@ -402,7 +402,7 @@ The tools:
 
 | Tool | What it does |
 | --- | --- |
-| `list_voices`, `speak` | your voices; text in a voice, saved in your results and handed back to the assistant as audio |
+| `list_voices`, `list_models`, `speak` | your voices; the installed models with their languages and speech marks; text in a voice, saved in your results and handed back to the assistant as audio |
 | `create_voice` | a new voice from recordings you already have (audio or video files), as Voice > Record makes it, or from a voice bundle |
 | `voice_recordings` | a voice's recordings: list them, add more files, remove one |
 | `manage_voice` | rename a voice, delete it, or export it as a voice bundle |

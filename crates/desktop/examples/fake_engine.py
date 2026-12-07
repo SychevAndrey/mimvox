@@ -54,6 +54,15 @@ def hello():
         "version": "0.1.0-fake",
         "device": {"backend": "cpu", "name": "Fake CPU", "vram_gb": 0.0},
         "models": {"tts": "ready", "rvc": "ready"},
+        "speech_models": [
+            {
+                "id": "omnivoice",
+                "name": "OmniVoice",
+                "languages": ["en", "uk"],
+                "design": True,
+                "marks": ["laugh", "slow"],
+            }
+        ],
     }
 
 

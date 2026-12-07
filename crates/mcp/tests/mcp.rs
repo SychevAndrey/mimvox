@@ -17,9 +17,10 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 const WAIT: Duration = Duration::from_secs(30);
-const TOOLS: [&str; 31] = [
+const TOOLS: [&str; 32] = [
     "engine_call",
     "list_voices",
+    "list_models",
     "speak",
     "design_voice",
     "list_design_takes",
@@ -319,6 +320,10 @@ async fn tools_files_and_resources() {
 
     let voices = mcp.ok("list_voices", json!({})).await;
     assert_eq!(voices["voices"][0]["id"], "fake-voice");
+
+    let models = mcp.ok("list_models", json!({})).await;
+    assert_eq!(models["models"][0]["id"], "omnivoice");
+    assert_eq!(models["models"][0]["marks"], json!(["laugh", "slow"]));
 
     let spoken = mcp.call("speak", json!({ "text": "Hello there.", "voice": "FAKE VOICE" })).await;
     assert_ne!(spoken["isError"], true, "{spoken}");
