@@ -318,12 +318,14 @@
   "voices.gone": "Cette voix n'existe plus.",
   "voices.no_usable_voice": "Aucune voix exploitable n'a pu être créée à partir de ces enregistrements.",
   "voices.unreadable": "Les réglages de cette voix ne peuvent pas être lus.",
+  "watermark.failed": "La parole générée n'a pas pu être marquée comme créée par IA : elle n'a donc pas été conservée. Réessayez.",
   "worker.description_unclear": "Le modèle vocal ne comprend pas cette description. Décrivez la voix autrement.",
   "worker.label.holos": "Synthèse en ukrainien (HolosTTS)",
   "worker.label.rvc": "Correspondance vocale (RVC)",
   "worker.label.separate_vocals": "Suppression de la musique",
   "worker.label.speech": "Reconnaissance vocale (Whisper)",
   "worker.label.translate": "Traduction",
+  "worker.label.watermark": "Filigrane IA",
   "worker.music_removal_missing": "Le modèle de suppression de la musique n'est pas installé. Installez Suppression de la musique dans Réglages > Modules.",
   "worker.native_accent_missing": "Il manque un fichier à Accent natif. Réinstallez-le dans Réglages > Modules.",
   "worker.no_commit": "pas assez de mémoire libre : la carte graphique a de la place, mais Windows n'a plus de mémoire pour la couvrir ; fermez d'autres programmes et réessayez",
@@ -337,5 +339,6 @@
   "worker.oom.vram_room_pick": "Impossible de lancer {label} pour le moment : la carte graphique n'a pas assez de mémoire libre ({free} GB libres sur {total} GB). Fermez les programmes qui utilisent la carte graphique, ou choisissez un autre modèle.",
   "worker.oom.vram_room_retry": "Impossible de lancer {label} pour le moment : la carte graphique n'a pas assez de mémoire libre ({free} GB libres sur {total} GB). Fermez les programmes qui utilisent la carte graphique et réessayez.",
   "worker.too_short_to_convert": "L'enregistrement est trop court pour être converti.",
-  "worker.translation_missing": "Le modèle de traduction n'est pas installé. Installez Traduction dans Réglages > Modules."
+  "worker.translation_missing": "Le modèle de traduction n'est pas installé. Installez Traduction dans Réglages > Modules.",
+  "worker.watermark_missing": "Le composant qui marque la parole générée comme créée par IA n'est pas installé. Relancez l'installation pour l'installer."
 }

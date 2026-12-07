@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import accent, book, config, narration
+from mimvox_engine import audio_util as au
 from mimvox_engine.backends import TtsBackend
 from mimvox_engine.registry import EngineError
 from mimvox_engine.workerproc import WorkerError
@@ -152,6 +153,24 @@ def test_reads_a_book(data):
     w, sr = sf.read(cs["path"])
     assert abs(len(w) / sr - doc["duration_s"]) < 1e-3
     assert book._chapter_rows(b, st)[1]["segments_path"] == st["chapters"][1]["segments_path"]
+
+
+def test_every_segment_is_watermarked_and_every_chapter_tagged(data, marked):
+    bid = make(data)
+    run(data, bid)
+    _, st = book._load(data, bid)
+    assert len(marked) == sum(cs["segments"] for cs in st["chapters"])
+    for cs in st["chapters"]:
+        with sf.SoundFile(cs["path"]) as f:
+            assert f.comment == au.AI_TAG
+
+
+def test_chatterbox_segments_keep_their_own_mark(data, marked):
+    class Chatterbox(Backend):
+        name = "chatterbox"
+
+    run(data, make(data), backend=Chatterbox())
+    assert marked == []
 
 
 class ShortOfRam(Backend):

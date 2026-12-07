@@ -39,6 +39,7 @@ from . import (
     speech,
     tts,
     voices,
+    watermark,
     zsvc,
 )
 from . import audio_util as au
@@ -1222,6 +1223,7 @@ def _finish_chapter(
         meter.feed(x)
     gain = meter.gain()
     with sf.SoundFile(part, "w", SR, 1, "PCM_16", format="RF64" if size > WAV_LIMIT else "WAV") as out:
+        out.comment = au.AI_TAG
         for x in blocks():
             out.write(np.clip(x * gain, -1.0, 1.0))
     part.replace(wav)
@@ -1236,7 +1238,7 @@ def _finish_chapter(
         ext = media._EXPORT[fmt]["ext"]
         dest = folder / f"{stem}.{ext}"
         try:
-            media.export(wav, fmt, dest, ENCODE_QUALITY)
+            media.export(wav, fmt, dest, ENCODE_QUALITY, ai_generated=True)
             wav.unlink()
             path = dest
         except EngineError as exc:
@@ -1331,7 +1333,12 @@ def _make_m4b(
     work.mkdir(parents=True, exist_ok=True)
     lst, meta = work / "m4b.txt", work / "m4b.meta"
     rows, at_ms = [], 0
-    lines = [";FFMETADATA1", f"title={_ffmeta(str(book.get('title') or 'Book'))}", "genre=Audiobook"]
+    lines = [
+        ";FFMETADATA1",
+        f"title={_ffmeta(str(book.get('title') or 'Book'))}",
+        "genre=Audiobook",
+        f"comment={_ffmeta(au.AI_TAG)}",
+    ]
     for c, cs in sorted(zip(book["chapters"], state["chapters"]), key=lambda p: str(p[0].get("file") or "")):
         if cs.get("status") != "done" or not cs.get("path"):
             continue
@@ -1682,6 +1689,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         roles = await _cast_stage(ctx, job, data, bid, book, state) if book["settings"].get("cast") else None
         lives = {name: await _live(vv) for name, vv in vs.items()}
         choice = lives["narrator"].choice
+        watermark.warm()
         await speech.yield_gpu()
         todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
         log.info(
@@ -1730,16 +1738,18 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                 )
 
         async def convert(k: int, i: int, path: str, voice: str, tag: str = "") -> str | Path:
+            """The segment's final speech, watermarked."""
             lv = who(voice)[0]
+            dst: str | Path = path
             if lv.zs is not None:
                 dst = jobdir / f"c{k}_s{i}_vc{tag}.wav"
                 await lv.zs.convert(path, dst)
-                return dst
-            if lv.v.worker is not None:
+            elif lv.v.worker is not None:
                 dst = jobdir / f"c{k}_s{i}_rvc{tag}.wav"
                 await lv.v.worker.convert(path, dst, lv.v.pth, lv.v.idx, lv.index_rate, pitch=lv.pitch)
-                return dst
-            return path
+            if watermark.needed(v.backend.name, dst is not path):
+                await watermark.mark(dst)
+            return dst
 
         async def produce() -> None:
             for k in todo_ch:

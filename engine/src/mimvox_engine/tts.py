@@ -13,7 +13,22 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
-from . import accent, aio, backends, components, config, marks, media, reflang, results, rvc, speech, voices, zsvc
+from . import (
+    accent,
+    aio,
+    backends,
+    components,
+    config,
+    marks,
+    media,
+    reflang,
+    results,
+    rvc,
+    speech,
+    voices,
+    watermark,
+    zsvc,
+)
 from . import audio_util as au
 from .backends import SynthParams, names
 from .backends.holos import HOLOS
@@ -606,7 +621,7 @@ def _chunk_from(src: str | Path, i: int, last: bool, pause: int, jobdir: Path) -
     if not last:
         x = np.concatenate([x, au.silence(pause)])
     path = jobdir / f"chunk{i:03d}.wav"
-    au.write_wav(path, x, au.OUT_SR)
+    au.write_wav(path, x, au.OUT_SR, ai_generated=True)
     for p in (jobdir / f"s{i}_{k}.wav" for k in ("tts", "rvc", "vc")):
         with contextlib.suppress(OSError):
             p.unlink()
@@ -663,6 +678,8 @@ async def _generate(
         synth_ref, ref_text, pitch = (native.ref.path, native.ref.text, native.pitch) if native else (ref, None, 0)
         if native is not None:
             index_rate = native.index_rate
+        if watermark.needed(backend.name, zs is not None or worker is not None):
+            watermark.warm()
         await speech.yield_gpu()  # Whisper / NLLB (if warm) leave the GPU to the speech model and RVC
         log.info(
             "job %s: %s (accent %s%s), %d segment(s), RVC index %s pitch %+d: %s",
@@ -713,6 +730,8 @@ async def _generate(
                 elif worker is not None:
                     src = jobdir / f"s{i}_rvc.wav"
                     await worker.convert(path, src, pth, idx, index_rate, pitch=pitch)
+                if watermark.needed(backend.name, zs is not None or worker is not None):
+                    await watermark.mark(src)
                 last = i == len(segs) - 1
                 x, chunk, dur, spoken[i] = await aio.run_io(_chunk_from, src, i, last, pause, jobdir)
                 chunks[i] = x
@@ -752,6 +771,7 @@ async def _generate(
                 "duration_s": duration_s,
                 "elapsed_s": elapsed_s,
                 "segments": results.segments(lines),
+                "ai_generated": True,
             },
         )
         finish(
@@ -870,6 +890,7 @@ async def voices_warm(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if not has_ref:
         raise EngineError("not_found", t("tts.no_recording"))
     check_speech_ready()
+    watermark.warm()
     if OMNIVOICE.status() == "missing":
         if (await aio.run_io(reflang.detected, ref))[0] is not None:
             return {"warming": False, "reason": "already_warm"}
@@ -983,7 +1004,7 @@ async def release_gpu(ctx: Context, holder: str | None = None) -> None:
             await b.release()
         except Exception:
             log.exception("TTS backend %s could not release the GPU", b.name)
-    await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown())
+    await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown(), watermark.shutdown())
 
 
 def reacquire_gpu(ctx: Context) -> asyncio.Task[None] | None:

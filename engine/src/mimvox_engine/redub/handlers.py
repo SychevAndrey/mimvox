@@ -461,6 +461,7 @@ def _record(
             "elapsed_s": elapsed_s,
             "video_path": vfields.get("video_path"),
             **({"segments": results.segments(lines)} if lines is not None else {}),
+            "ai_generated": True,
         },
     )
 
@@ -918,7 +919,7 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
             await videoexport.make(req, workdir, workdir / f"video.part.{fmt}", subs, progress)
             emit.stage("save", 0)
             track = await aio.run_io(_decode_source, path, int(info.get("channels") or 0))
-            saved = await aio.run_io(media.save_result, data, track, render.SR, "redub_", out_fmt, (fmt,))
+            saved = await aio.run_io(media.save_result, data, track, render.SR, "redub_", out_fmt, (fmt,), False)
             dest = Path(saved["path"]).with_suffix("." + fmt)
             await aio.run_io(shutil.move, req.dest, dest)
             emit.stage("save", 100)
@@ -937,6 +938,7 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
                     "elapsed_s": elapsed,
                     "video_path": dest,
                     "segments": results.segments(lines),
+                    "ai_generated": False,
                 },
             )
             done = {

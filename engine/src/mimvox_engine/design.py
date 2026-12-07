@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from . import aio, backends, config, dubmix, reflang, tts
+from . import aio, backends, config, dubmix, reflang, tts, watermark
 from .backends import SynthParams, names
 from .backends.holos import HOLOS
 from .backends.omnivoice import OMNIVOICE
@@ -254,6 +254,7 @@ async def _make(
 ) -> dict[str, Any]:
     data = config.data_dir(ctx)
     take = await aio.run_io(_new_take, folder(data))
+    watermark.warm()
     try:
         # OmniVoice now and then makes only hiss (seen with whisper), VoxCPM2 a hum under the speech: such a take is
         # made again. Whisper checks only OmniVoice: beside VoxCPM2 it finds no room on a 12 GB card.
@@ -273,11 +274,13 @@ async def _make(
                 "design take %d of %d hums (a band %.1f dB over its neighbours in the pauses)", attempt, TRIES, hum
             )
         await aio.run_io(level, designed, loudness)
+        await watermark.mark(designed)
         heard = designed
         stressed = lang == "uk" and exact and await _exact_stress(ctx, data, text, designed, take / "speech.wav")
         if stressed:
             heard = take / "speech.wav"
             await aio.run_io(level, heard, loudness)
+            await watermark.mark(heard)
         info = await aio.run_io(sf.info, heard)
         meta = {
             "path": heard.name,

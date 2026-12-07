@@ -77,6 +77,12 @@ def record(saved: dict[str, Any], fields: dict[str, Any]) -> None:
             tmp.unlink()
 
 
+def ai_generated(result_path: str | Path) -> bool:
+    """Blocking. Whether the sidecar of ``result_path`` (or of the video with its name) says it is generated speech."""
+    side = sidecar_path(result_path)
+    return side.is_file() and bool((_read_sidecar(side) or {}).get("ai_generated"))
+
+
 def _read_sidecar(path: Path) -> dict[str, Any] | None:
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))

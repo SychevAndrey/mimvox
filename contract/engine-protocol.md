@@ -927,7 +927,8 @@ pair is removed so that Applio picks the older valid one. At most 4 epochs of wo
 - **Sidecar.** Next to every saved result the engine writes `<same stem>.result.json` (atomically: a temporary file,
   then a rename; a failure is logged and the result kept), so the result comes back after a restart (`outputs.list`):
   `{"version":1,"created":<unix s>,"kind":"speak|redub","voice_id","voice_name","language","accent","duration_s",
-  "elapsed_s","format","path","video_path"}` plus, for Speak, `"text"` (the whole text), and for Redub `"mode"`
+  "elapsed_s","format","path","video_path","ai_generated"}` (`ai_generated` is `false` for a subtitles result only)
+  plus, for Speak, `"text"` (the whole text), and for Redub `"mode"`
   (`dub` | `convert` | `respeak` | `subtitles`; a `redub.render` with `"result_mode":"dub"` records `dub`),
   `"source_name"` (the source file's name), `"to"` (the language spoken: a dub's target, a respeak's text language)
   and `"language"` (a dub: the detected source language; a respeak or subtitles: the text language; a convert:
@@ -944,6 +945,23 @@ pair is removed so that Applio picks the older valid one. At most 4 epochs of wo
   avoid underruns on slower hardware estimates the total speech `S = duration_s(chunk 0) * sum(segment_chars) /
   segment_chars[0]` and holds chunk 0 back for `max(0, rtf * (S - duration_s(chunk 0)) - S)` seconds, taking `rtf`
   from chunk 0 (a first estimate) and refining it with each new chunk. With `rtf <= 1` this is 0: start at once.
+
+### Watermark and AI-generated tag
+
+Generated speech always carries Resemble AI's inaudible Perth watermark and the metadata comment
+`AI-generated with Mimvox`; no setting or parameter turns them off.
+- **Watermark.** The engine marks each segment's final speech, after RVC or the zero-shot converter, before it is
+  joined, mixed or saved: every `tts.generate` segment (so every `tts.chunk` and result, the API's and MCP's too), every
+  book segment, every `redub.dub` / `redub.render` respeak clip and converted chunk (not the quiet chunks a convert
+  copies from the source, not the source's background or kept sound), and both files of a `voices.design` take. The
+  pauses a book or a dub inserts are not marked. Chatterbox marks its own speech; the engine marks it again only after a
+  converter. Not marked: recordings, imports, references, previews, warm-ups, music-removal stems, subtitles results.
+  Marking runs in its own worker (the engine's interpreter, on the processor; it ends after 10 idle minutes). Without
+  the package (a runtime not set up again), generation fails with `not_ready` and a sentence asking to run setup again.
+- **Tag.** The comment is written into the results (`tts.chunk` files, saved Speak and Redub results and their playback
+  WAVs, book chapters and the M4B, design takes) and into the videos `redub.dub` / `redub.render` mux. `audio.export`
+  and `video.export` keep it when their source is generated speech: a result whose sidecar says `"ai_generated":true`,
+  or a file that carries the comment.
 
 
 ### `outputs.list` (the saved results, after a restart too)
@@ -1056,7 +1074,8 @@ environment (`backends/voxcpm_worker.py`, `backends/chatterbox_worker.py`, shari
 - **Measured** (RTX 4070, the same 9.8 s English clip; ECAPA speaker similarity to held-out audio of the speaker,
   Whisper WER): OmniVoice 0.72-0.76 in English, RTF 0.09, 4.8 GB; VoxCPM2 0.73-0.75, de/pl 0.65-0.69, RTF 0.66,
   5.7 GB; Chatterbox 0.74-0.80 in English, 0.72 de, 0.46 pl, RTF 0.25, 3.0 GB. WER was 0 for nearly every sentence.
-  Chatterbox's output carries Resemble AI's inaudible Perth watermark.
+  Chatterbox's output carries Resemble AI's inaudible Perth watermark, as every model's output does (see
+  [Watermark and AI-generated tag](#watermark-and-ai-generated-tag)).
 - **Chatterbox's decoding loop.** On CUDA its language model runs in fp16 (the same speech tokens as fp32 on every
   test sentence) through `backends/chatterbox_fast.py`: a static KV cache, SDPA attention and one CUDA-graph replay per
   token, over the smallest of a few cache lengths that holds the tokens so far. The library's own loop turns every layer
@@ -1306,7 +1325,8 @@ anything needing ffmpeg answers `not_ready`.
 
 - Default `dest`: next to the source with the new extension (`.../20261111_101112.wav` -> `.../20261111_101112.ogg`; when
   that is the source itself, `<name>_export.<ext>`). An existing `dest` is replaced (written to a temporary file first).
-  The file is mono or stereo as the source is; tags/cover art are dropped.
+  The file is mono or stereo as the source is; tags/cover art are dropped, except the `AI-generated with Mimvox` comment
+  of generated speech (see [Watermark and AI-generated tag](#watermark-and-ai-generated-tag)).
 - Errors: `bad_request` (unknown `format` / `quality`, relative or folder `dest`, `dest` equal to the source, unreadable
   source), `not_found`, `not_ready` (ffmpeg or the needed encoder missing).
 

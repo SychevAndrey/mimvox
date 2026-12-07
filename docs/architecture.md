@@ -5,7 +5,9 @@ Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a ch
 (a child process of the engine in a second virtual environment) and the **speech worker** (Whisper + NLLB for Redub and
 Hybrid Demucs for removing background music from media files, a child process of the engine with the engine's
 interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
-interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`). RVC **training** is run by the engine
+interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`) and the **watermark worker**
+(Resemble AI's Perth, which marks all generated speech, with the engine's interpreter on the processor, started on first
+use). RVC **training** is run by the engine
 as a job in the second environment (Applio's CLI).
 
 Other programs reach the same engine through the **local HTTP API**, served by the app (Settings, API) or, without

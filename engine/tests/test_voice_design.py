@@ -166,7 +166,7 @@ def test_it_holds_the_generation_slot_while_it_works(tmp_path, ctx, monkeypatch)
     assert not tts.is_busy()
 
 
-def test_ukrainian_is_read_again_by_holos(tmp_path, ctx, monkeypatch):
+def test_ukrainian_is_read_again_by_holos(tmp_path, ctx, monkeypatch, marked):
     from mimvox_engine.backends.holos import HOLOS
 
     said = []
@@ -186,6 +186,9 @@ def test_ukrainian_is_read_again_by_holos(tmp_path, ctx, monkeypatch):
     assert said == [("Привіт", "uk", res["reference"])]
     plain = run(ctx, model="omnivoice", language="uk", text="Привіт", exact_stress=False)
     assert plain["exact_stress"] is False and plain["path"] == plain["reference"]
+    marked_takes = [(p.parent.name, p.name) for p in marked]
+    assert [n for _, n in marked_takes] == ["voice.wav", "speech.wav", "voice.wav"]
+    assert Path(res["reference"]).parent.name == marked_takes[0][0]
 
 
 def test_only_the_last_takes_are_kept(tmp_path, ctx, monkeypatch):

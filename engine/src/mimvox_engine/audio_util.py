@@ -8,6 +8,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 OUT_SR = 44100
+AI_TAG = "AI-generated with Mimvox"
 
 
 def resample(x: np.ndarray, sr_from: int, sr_to: int = OUT_SR) -> np.ndarray:
@@ -44,10 +45,15 @@ def concat(parts: list[np.ndarray], gap_ms: float = 0.0, sr: int = OUT_SR) -> np
     return np.concatenate(out)
 
 
-def write_wav(path: str | Path, data: np.ndarray, sr: int = OUT_SR) -> None:
+def write_wav(path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated: bool = False) -> None:
+    """``ai_generated``: the file carries ``AI_TAG`` as its comment."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     frames = data.T if data.ndim == 2 else data
-    sf.write(path, np.clip(frames, -1.0, 1.0), sr, subtype="PCM_16", format="WAV")
+    channels = 1 if frames.ndim == 1 else frames.shape[1]
+    with sf.SoundFile(path, "w", sr, channels, "PCM_16", format="WAV") as out:
+        if ai_generated:
+            out.comment = AI_TAG
+        out.write(np.clip(frames, -1.0, 1.0))
 
 
 def duration_s(data: np.ndarray, sr: int = OUT_SR) -> float:

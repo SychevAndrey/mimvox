@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **Generated speech is marked as AI-made:** every voice Speak, Book, Edit and Design make (through the API and MCP
+  too) carries an inaudible watermark (Resemble AI's Perth), and its files an "AI-generated with Mimvox" tag, kept in
+  exports and videos. Run setup again after updating to install it.
 * **MCP lists the models:** the new `list_models` tool gives each installed voice-cloning model with its languages
   and the speech marks it uses. The book and re-speak tools say that marks work there too, and the tools call Redub
   Edit, as the app does.

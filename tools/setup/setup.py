@@ -301,6 +301,8 @@ ENGINE_PACKAGES = (
     "numpy",
     "marisa-trie==1.4.1",
     "pypdf==6.21.4",
+    "resemble-perth==1.0.1",
+    "setuptools==81.0.0",  # Perth imports pkg_resources, which setuptools 82 drops
 )
 # --no-deps: its Stanza dependency (and the ~500 MB of models Stanza downloads) is only needed for the context mode,
 # which is not used; the dictionary-only mode works offline.

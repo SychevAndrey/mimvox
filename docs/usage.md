@@ -1431,6 +1431,9 @@ folder (and `location.toml`, if setup created one for a custom location).
   reference from media and Edit alike.
 - **Do not use generated speech to deceive anyone**, and say that it is synthetic where the law or common decency
   expects it.
+- **Generated speech is marked.** Every voice that Speak, Book, Edit and Design make carries an inaudible watermark
+  (Resemble AI's Perth), and its files, exports and videos an "AI-generated with Mimvox" tag. It cannot be turned off;
+  removing it is not allowed.
 - **Non-commercial use only.** The OmniVoice speech model weights and the NLLB-200 translation model are licensed
   CC BY-NC 4.0.
 

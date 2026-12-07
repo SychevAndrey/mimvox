@@ -442,6 +442,7 @@ def mux_command(
         "1:a:0",
         "-map_metadata",
         "0",
+        *media.ai_tag_args(True),
         "-map_chapters",
         "0" if attempt.originals else "-1",
         "-c:a",

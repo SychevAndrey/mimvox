@@ -112,6 +112,7 @@ class Request:
     audio_codec: str
     parts: tuple[Part, ...] = ()
     fade: bool = False
+    ai_generated: bool = False
 
     @property
     def pieces(self) -> tuple[Part, ...]:
@@ -315,9 +316,9 @@ def _audio_args(audio: Encoder | None) -> list[str]:
     return ["-c:a", audio[0], *audio[1], "-ar", str(video.VIDEO_AUDIO_SR)]
 
 
-def _tail_args(fmt: str, part: Path) -> list[str | Path]:
+def _tail_args(fmt: str, part: Path, ai_generated: bool) -> list[str | Path]:
     fast = ["-movflags", "+faststart"] if fmt in _FASTSTART else []
-    return ["-map_metadata", "-1", *fast, "-progress", "pipe:1", "-nostats", part]
+    return ["-map_metadata", "-1", *media.ai_tag_args(ai_generated), *fast, "-progress", "pipe:1", "-nostats", part]
 
 
 def joined_sound(parts: list[Part]) -> str:
@@ -342,6 +343,7 @@ def slideshow_command(
     audio: Encoder | None,
     duration: float,
     ass: Path | None = None,
+    ai_generated: bool = False,
 ) -> list[str | Path]:
     """``audio`` None copies the source's sound; a list of parts is joined (and needs ``audio``)."""
     chain = (f"subtitles=filename={subtitles.filter_path(ass)}," if ass else "") + media.encoder_format(picture[0])
@@ -376,13 +378,13 @@ def slideshow_command(
         "-g",
         str(KEYFRAME_FRAMES),
         *_audio_args(audio),
-        *_tail_args(fmt, part),
+        *_tail_args(fmt, part, ai_generated),
     ]
 
 
-def remux_command(exe: str | Path, source: Path, part: Path, fmt: str) -> list[str | Path]:
+def remux_command(exe: str | Path, source: Path, part: Path, fmt: str, ai_generated: bool = False) -> list[str | Path]:
     streams = ["-map", "0:V:0", "-map", "0:a:0?", "-c", "copy"]
-    return [exe, "-nostdin", "-v", "error", "-y", "-i", source, *streams, *_tail_args(fmt, part)]
+    return [exe, "-nostdin", "-v", "error", "-y", "-i", source, *streams, *_tail_args(fmt, part, ai_generated)]
 
 
 def reencode_command(
@@ -393,6 +395,7 @@ def reencode_command(
     picture: Encoder,
     audio: Encoder | None,
     ass: Path | None = None,
+    ai_generated: bool = False,
 ) -> list[str | Path]:
     burn = f"{media.caption_fps(source)}subtitles=filename={subtitles.filter_path(ass)}," if ass else ""
     graph = f"[0:V:0]scale=trunc(iw/2)*2:trunc(ih/2)*2,{burn}{media.encoder_format(picture[0])}[v]"
@@ -415,7 +418,7 @@ def reencode_command(
         picture[0],
         *picture[1],
         *_audio_args(audio),
-        *_tail_args(fmt, part),
+        *_tail_args(fmt, part, ai_generated),
     ]
 
 
@@ -728,6 +731,7 @@ def request(params: dict[str, Any]) -> Request:
             "",
             tuple(parts),
             transitions(params),
+            any(media.is_ai_generated(p.path) for p in parts),
         )
     if out.resolve() == path.resolve():
         raise EngineError("bad_request", "'dest' must differ from the source file")
@@ -759,6 +763,7 @@ def request(params: dict[str, Any]) -> Request:
         str(info["codec"]),
         (part,),
         transitions(params),
+        media.is_ai_generated(path),
     )
 
 
@@ -888,7 +893,9 @@ async def _slideshow(req: Request, work: Path, part: Path, subs: Subs, ass: Path
     source = joined or req.path
 
     def command(picture: Encoder) -> list[str | Path]:
-        return slideshow_command(exe, listing, source, part, req.fmt, picture, audio, req.duration, ass)
+        return slideshow_command(
+            exe, listing, source, part, req.fmt, picture, audio, req.duration, ass, req.ai_generated
+        )
 
     await _write(command, pictures, part, req.dest, req.duration, progress)
 
@@ -902,7 +909,9 @@ async def _from_video(req: Request, part: Path, ass: Path | None, progress: Prog
         return True
     codecs = await aio.run_io(_codecs, req.path)
     if ass is None and fits(req.fmt, codecs):
-        code, err = await _ffmpeg(remux_command(exe, req.path, part, req.fmt), req.duration, lambda _pct: None)
+        code, err = await _ffmpeg(
+            remux_command(exe, req.path, part, req.fmt, req.ai_generated), req.duration, lambda _pct: None
+        )
         if code == 0 and await aio.run_io(_keep, part, req.dest):
             return False
         log.warning("remux of %s to %s failed (%s); encoding it", req.path.name, req.fmt, media._tail(err))
@@ -911,7 +920,7 @@ async def _from_video(req: Request, part: Path, ass: Path | None, progress: Prog
     audio = _audio_for(req.fmt, codecs[1], encoders)
 
     def command(picture: Encoder) -> list[str | Path]:
-        return reencode_command(exe, req.path, part, req.fmt, picture, audio, ass)
+        return reencode_command(exe, req.path, part, req.fmt, picture, audio, ass, req.ai_generated)
 
     await _write(command, pictures, part, req.dest, req.duration, progress)
     return False

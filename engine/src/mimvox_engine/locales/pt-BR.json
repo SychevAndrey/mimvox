@@ -318,12 +318,14 @@
   "voices.gone": "Esta voz não existe mais.",
   "voices.no_usable_voice": "Não foi possível criar uma voz utilizável com essas gravações.",
   "voices.unreadable": "Não é possível ler as configurações desta voz.",
+  "watermark.failed": "Não foi possível marcar a fala gerada como criada por IA, então ela não foi mantida. Tente de novo.",
   "worker.description_unclear": "O modelo de voz não entende esta descrição. Descreva a voz com outras palavras.",
   "worker.label.holos": "Fala em ucraniano (HolosTTS)",
   "worker.label.rvc": "Semelhança de voz (RVC)",
   "worker.label.separate_vocals": "Remoção de música",
   "worker.label.speech": "Reconhecimento de fala (Whisper)",
   "worker.label.translate": "Tradução",
+  "worker.label.watermark": "Marca d'água de IA",
   "worker.music_removal_missing": "O modelo de remoção de música não está instalado. Instale Remoção de música em Configurações > Módulos.",
   "worker.native_accent_missing": "Falta um arquivo do Sotaque nativo. Instale-o de novo em Configurações > Módulos.",
   "worker.no_commit": "memória livre insuficiente: a placa de vídeo tem espaço, mas o Windows não tem mais memória para dar suporte a ela; feche outros programas e tente novamente",
@@ -337,5 +339,6 @@
   "worker.oom.vram_room_pick": "{label} não pode ser executado agora: a placa de vídeo não tem memória livre suficiente (estavam livres {free} dos {total} GB da placa). Feche os programas que usam a placa de vídeo ou escolha outro modelo.",
   "worker.oom.vram_room_retry": "{label} não pode ser executado agora: a placa de vídeo não tem memória livre suficiente (estavam livres {free} dos {total} GB da placa). Feche os programas que usam a placa de vídeo e tente novamente.",
   "worker.too_short_to_convert": "A gravação é curta demais para ser convertida.",
-  "worker.translation_missing": "O modelo de tradução não está instalado. Instale Tradução em Configurações > Módulos."
+  "worker.translation_missing": "O modelo de tradução não está instalado. Instale Tradução em Configurações > Módulos.",
+  "worker.watermark_missing": "A parte que marca a fala gerada como criada por IA não está instalada. Execute a instalação de novo para instalá-la."
 }

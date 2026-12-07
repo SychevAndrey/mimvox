@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
+from . import audio_util as au
 from . import config
 from .i18n import t
 from .registry import EngineError, method
@@ -636,7 +637,14 @@ def time_stretch(y: np.ndarray, sr: int, rate: float) -> tuple[np.ndarray, str] 
     return None
 
 
-def export(path: str | Path, fmt: str, dest: str | Path | None = None, quality: str = "standard") -> dict[str, Any]:
+def export(
+    path: str | Path,
+    fmt: str,
+    dest: str | Path | None = None,
+    quality: str = "standard",
+    ai_generated: bool | None = None,
+) -> dict[str, Any]:
+    """``ai_generated`` None: the source decides (:func:`is_ai_generated`)."""
     path = _check_file(path)
     fmt = str(fmt or "").lower().lstrip(".")
     fmt = _IMPORT_ALIASES.get(fmt, fmt)
@@ -660,13 +668,15 @@ def export(path: str | Path, fmt: str, dest: str | Path | None = None, quality: 
     if dest.resolve() == path.resolve():
         raise EngineError("bad_request", "'dest' must differ from the source file")
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if ai_generated is None:
+        ai_generated = is_ai_generated(path)
     # keeps the extension so ffmpeg picks the muxer
     tmp = dest.with_name(f"{dest.name}.part-{os.getpid()}.{spec['ext']}")
     try:
         if ffmpeg_path():
-            _encode_ffmpeg(path, tmp, fmt, spec, quality)
+            _encode_ffmpeg(path, tmp, fmt, spec, quality, ai_generated)
         else:
-            _encode_soundfile(path, tmp, fmt)
+            _encode_soundfile(path, tmp, fmt, ai_generated)
         tmp.replace(dest)
     finally:
         with contextlib.suppress(OSError):
@@ -674,7 +684,35 @@ def export(path: str | Path, fmt: str, dest: str | Path | None = None, quality: 
     return {"path": dest, "size_bytes": dest.stat().st_size}
 
 
-def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality: str) -> None:
+def ai_tag_args(ai_generated: bool) -> list[str]:
+    return ["-metadata", f"comment={au.AI_TAG}"] if ai_generated else []
+
+
+def _comments(path: Path) -> list[str]:
+    exe = ffprobe_path()
+    if exe is None:
+        try:
+            with sf.SoundFile(path) as f:
+                return [f.comment]
+        except Exception:
+            return []
+    try:
+        res = _run([exe, "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", path], 60)
+        info = json.loads(res.stdout.decode("utf-8", errors="replace"))
+    except (EngineError, ValueError):
+        return []
+    tags = [(info.get("format") or {}).get("tags") or {}, *((s.get("tags") or {}) for s in info.get("streams") or [])]
+    return [str(v) for tag in tags for k, v in tag.items() if k.lower() == "comment"]
+
+
+def is_ai_generated(path: str | Path) -> bool:
+    """Blocking. Its result sidecar says so, or the file carries ``AI_TAG``."""
+    from . import results
+
+    return results.ai_generated(path) or au.AI_TAG in _comments(Path(path))
+
+
+def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality: str, ai_generated: bool) -> None:
     exe = ffmpeg_path()
     assert exe
     _, _, encoders, _ = _ffmpeg_lists()
@@ -686,7 +724,8 @@ def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality
     elif not any(e in encoders for e in spec["encoders"]):
         raise EngineError("not_ready", t("media.no_encoder", format=fmt.upper()), "no encoder")
     args += spec.get("q", {}).get(quality, [])
-    cmd = [exe, "-nostdin", "-v", "error", "-y", "-i", src, "-vn", "-map", "0:a:0", "-map_metadata", "-1", *args, dst]
+    head = [exe, "-nostdin", "-v", "error", "-y", "-i", src, "-vn", "-map", "0:a:0", "-map_metadata", "-1"]
+    cmd = [*head, *ai_tag_args(ai_generated), *args, dst]
     res = _run(cmd)
     if res.returncode != 0 or not dst.is_file():
         msg = _tail(res.stderr)
@@ -695,7 +734,7 @@ def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality
         raise EngineError("bad_request", t("media.save_failed", format=fmt.upper()), msg)
 
 
-def _encode_soundfile(src: Path, dst: Path, fmt: str) -> None:
+def _encode_soundfile(src: Path, dst: Path, fmt: str, ai_generated: bool) -> None:
     kinds = {"wav": "WAV", "mp3": "MP3", "flac": "FLAC", "ogg": "OGG", "aiff": "AIFF"}
     if fmt not in kinds or kinds[fmt] not in sf.available_formats():
         raise EngineError(
@@ -703,7 +742,10 @@ def _encode_soundfile(src: Path, dst: Path, fmt: str) -> None:
         )
     data, sr = sf.read(src, dtype="float32", always_2d=True)
     sub = {"wav": "PCM_16", "flac": "PCM_16", "aiff": "PCM_16"}.get(fmt)
-    sf.write(dst, data, sr, format=kinds[fmt], **({"subtype": sub} if sub else {}))
+    with sf.SoundFile(dst, "w", sr, data.shape[1], sub, format=kinds[fmt]) as out:
+        if ai_generated:
+            out.comment = au.AI_TAG
+        out.write(data)
 
 
 @method("audio.export")
@@ -732,12 +774,16 @@ def output_format(params: dict[str, Any], key: str = "output_format") -> str:
 
 
 def save_result(
-    data: config.DataDir, track: np.ndarray, sr: int, prefix: str, fmt: str, also_free: tuple[str, ...] = ()
+    data: config.DataDir,
+    track: np.ndarray,
+    sr: int,
+    prefix: str,
+    fmt: str,
+    also_free: tuple[str, ...] = (),
+    ai_generated: bool = True,
 ) -> dict[str, Any]:
     """The app plays WAV only, so another ``fmt`` also gets a playback WAV in ``<data>/tmp/play/``. ``also_free``: other
     extensions the name must be free for. If the encoder fails, the result is kept as WAV (``format`` says so)."""
-    from . import audio_util as au
-
     ext = _EXPORT[fmt]["ext"]
     play_dir = data.tmp / PLAY_DIR
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -754,12 +800,12 @@ def save_result(
     data.outputs.mkdir(parents=True, exist_ok=True)
     path = data.outputs / f"{name}.{ext}"
     if fmt == "wav":
-        au.write_wav(path, track, sr)
+        au.write_wav(path, track, sr, ai_generated)
         return {"path": path, "path_play": path, "format": "wav"}
     play = play_dir / f"{name}.wav"
-    au.write_wav(play, track, sr)
+    au.write_wav(play, track, sr, ai_generated)
     try:
-        export(play, fmt, path, "high")
+        export(play, fmt, path, "high", ai_generated)
     except EngineError as exc:
         log.warning("saving %s as %s failed (%s): keeping it as WAV", name, fmt, exc.message)
         path = data.outputs / f"{name}.wav"

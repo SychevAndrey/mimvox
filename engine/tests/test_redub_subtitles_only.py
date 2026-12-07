@@ -143,6 +143,8 @@ def check_saved(tmp_path, data, video_ext):
         "video_path": str(video),
     }
     assert side["segments"] == LINES
+    assert side["ai_generated"] is False
+    assert not media.is_ai_generated(data["path"]) and not media.is_ai_generated(video)
     (entry,) = results.list_results(handlers.config.data_dir(Ctx(tmp_path)))["results"]
     assert entry["mode"] == "subtitles" and entry["video_path"] == video
     assert not (tmp_path / "data" / "tmp" / "job-1").exists()
