@@ -98,6 +98,10 @@ impl WindowHandle {
             full_screen: window.fullscreen().is_some(),
         })
     }
+    /// Whether the window is full screen; unlike `placement`, also on Wayland. Call it on the UI thread.
+    pub fn is_full_screen(&self) -> bool {
+        self.window().is_ok_and(|w| w.fullscreen().is_some())
+    }
     pub fn set_click_through(&self, click_through: bool) -> Result<(), String> {
         self.window()?.set_cursor_hittest(!click_through).map_err(|e| e.to_string())
     }

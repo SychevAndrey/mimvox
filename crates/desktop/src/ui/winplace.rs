@@ -51,6 +51,11 @@ pub fn keep(window: &rune::WindowHandle) {
     WINDOW.with_borrow_mut(|w| *w = Some(window.clone()));
 }
 
+/// UI thread.
+pub fn full_screen() -> bool {
+    WINDOW.with_borrow(|w| w.as_ref().is_some_and(rune::WindowHandle::is_full_screen))
+}
+
 /// UI thread, when the window closes.
 pub fn save() {
     let Some(place) = WINDOW.with_borrow(|w| w.as_ref().and_then(rune::WindowHandle::placement)) else { return };

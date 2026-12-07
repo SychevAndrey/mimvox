@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// The frame size: small in the floating window, larger over the whole screen.
-pub const SMALL: (u32, u32) = (640, 360);
+/// The frame size: small in the player bar, larger over the screen.
+pub const SMALL: (u32, u32) = (320, 180);
 pub const BIG: (u32, u32) = (1280, 720);
 const FPS: f32 = 25.0;
 
@@ -63,6 +63,40 @@ pub fn follow(want: Option<Want>) {
     let (track, size) = (w.track, w.size);
     std::thread::spawn(move || run(&p, track, size, &px, &st, &sh, &a));
     *viewer = Some(Viewer { path: w.path.to_path_buf(), track, size, pixels, stop, shown, at });
+}
+
+/// Scenes: a still test picture for `path`, with no decoder.
+pub fn still(path: &Path, track: u64) {
+    let (w, h) = BIG;
+    let mut frame = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let band = (x * 7 / w) as usize;
+            let [r, g, b] = [
+                [200, 200, 200],
+                [200, 200, 40],
+                [40, 200, 200],
+                [40, 200, 40],
+                [200, 40, 200],
+                [200, 40, 40],
+                [40, 40, 200],
+            ][band];
+            let shade = if y > h * 3 / 4 { 60 } else { 255 };
+            frame.extend([(r * shade / 255) as u8, (g * shade / 255) as u8, (b * shade / 255) as u8, 255]);
+        }
+    }
+    let pixels = rune::Pixels::default();
+    pixels.set(w, h, frame);
+    let stop = Arc::new(AtomicBool::new(true));
+    *VIEWER.lock().unwrap_or_else(|e| e.into_inner()) = Some(Viewer {
+        path: path.to_path_buf(),
+        track,
+        size: BIG,
+        pixels,
+        stop,
+        shown: Arc::new(AtomicBool::new(false)),
+        at: Arc::new(AtomicU32::new(0)),
+    });
 }
 
 /// The frame shown now, while a video plays.

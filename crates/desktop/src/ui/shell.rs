@@ -317,6 +317,7 @@ pub fn set_screen(s: &mut AppState, screen: Screen) {
     };
     s.shell.voice_menu_open = false;
     s.shell.language_menu_open = false;
+    s.playbar.video_big = false;
 }
 
 pub fn stop_audio(s: &mut AppState) {
@@ -745,7 +746,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
     }
     // The video's picture floats over the page, under every menu and dialog.
-    for layer in super::playbar::overlay(s, p, cx.layout_with("root", |r| [r[2], r[3]])) {
+    for layer in super::playbar::overlay(s, p) {
         root = root.child(layer);
     }
     for overlay in overlays {

@@ -238,11 +238,14 @@ screen's buttons, and messages pop up just above it.
 
 - **Play / Pause**, also with **Space** anywhere in the window (except while typing in a text field, which keeps its
   spaces, and on Voice > Record, where Space records). The **×** at the right end ends playback and hides the bar.
-- **Video** (only for the sound of a video: Edit's original video or a video result): its picture shows in a small
-  window above the bar's right end, in step with the sound, also after a seek or a speed change. Drag the window
-  anywhere; its expand button spreads it over everything between the window's top bar and the player (the shrink
-  button brings it back). The video button (or the **×** on the picture) hides it, and the sound plays on; press the
-  button again to show it.
+- **Video** (only for the sound of a video: Edit's original video or a video result): its picture plays as a
+  thumbnail in the bar, left of the title, in step with the sound, also after a seek or a speed change, on every
+  screen. Click it to show the picture large, between the window's top bar and the player; **Esc**, a click beside it,
+  another tab or the **×** on it puts it back in the bar. A click on the large picture pauses or resumes. Its
+  expand button (or a double-click on the picture) takes the window full screen with only the picture, hiding the
+  rest of the app; **Esc** or the same button leaves full screen.
+- **Volume**: the speaker button mutes and unmutes, the slider beside it sets the level (also with the arrow keys);
+  Mimvox keeps both for the next start.
 - The **title** of what plays (the start of the text, the file name, the clip) and where it comes from
   (*Speak · result*, *Edit · original*, *Voices · My voice*, *Record*).
 - The **time** played and the total, with a **seek bar**: click or drag anywhere on it to jump. With the seek bar

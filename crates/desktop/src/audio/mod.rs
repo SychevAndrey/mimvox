@@ -417,6 +417,8 @@ struct Track {
     live: bool,
     looped: bool,
     speed: f32,
+    /// Gain on the output, 0..1.
+    volume: f32,
     stretch: Stretcher,
     /// Counts the jumps of the position (every `stretch` reset).
     resets: u64,
@@ -553,8 +555,10 @@ where
             }
             let mut report = None;
             let mut ended = None;
+            let gain;
             {
                 let mut t = lock(&shared.track);
+                gain = t.volume;
                 let playing = t.state == State::Playing;
                 let (filled, end) = render(&mut t, &mut mono[..frames]);
                 if end {
@@ -569,7 +573,7 @@ where
                 }
             }
             for (frame, s) in data.chunks_mut(channels).zip(&mono[..frames]) {
-                let v = <T as FromSample<f32>>::from_sample_(*s);
+                let v = <T as FromSample<f32>>::from_sample_(*s * gain);
                 for o in frame {
                     *o = v;
                 }
@@ -601,6 +605,7 @@ impl Player {
                 live: false,
                 looped: false,
                 speed: 1.0,
+                volume: 1.0,
                 stretch: Stretcher::new(48_000),
                 resets: 0,
             }),
@@ -752,6 +757,12 @@ impl Player {
 
     pub fn set_loop(&self, on: bool) {
         lock(&self.shared.track).looped = on;
+    }
+
+    /// 0..1, as the slider shows it; the gain follows the ear (its square).
+    pub fn set_volume(&self, volume: f32) {
+        let v = volume.clamp(0.0, 1.0);
+        lock(&self.shared.track).volume = v * v;
     }
 
     /// Pitch kept; 0.25..4.

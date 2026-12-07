@@ -2868,7 +2868,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
         None => col()
             .gap(2.0)
             .child(text(t("redub.no_voice")).font(ty::LABEL).color(p.text))
-            .child(text(t("redub.add_voice_first")).font(ty::CAPTION).color(p.warn)),
+            .child(text(t("redub.add_voice_first")).font(ty::CAPTION).color(p.warn).wrap()),
     };
     let label = match (s.redub.mode, s.redub.reviewing) {
         (RedubMode::Dub, false) => t("redub.go_dub"),
