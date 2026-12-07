@@ -90,6 +90,8 @@ decency expects it.
 
 - Mimvox is made by [tarpetos](https://github.com/tarpetos), who holds all rights to it (see
   [LICENSE](LICENSE.md)). Questions about this document: open an issue on the project's GitHub page.
+- To report misuse of the app or of a voice made with it, open a **Report misuse** issue on the project's GitHub
+  page. Do not post the audio or personal details of the people involved there.
 - The app is provided free of charge, as is, without warranty of any kind, and is not sold.
 - You must be 18 or older, or the age of majority where you live, to use the app.
 
