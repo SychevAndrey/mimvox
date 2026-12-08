@@ -108,6 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
 
@@ -187,3 +188,5 @@ jobs:
             # A full release, not a pre-release: the updater reads releases/latest, which skips pre-releases.
             gh release create "$GITHUB_REF_NAME" out/* --latest --title "$GITHUB_REF_NAME" --notes-file release.md
           fi
+          # The README's release badge is drawn by the project page workflow.
+          gh workflow run pages.yml --ref master
