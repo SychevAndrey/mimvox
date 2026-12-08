@@ -88,6 +88,7 @@ the app itself on the first start, in its window; there is no script to run and 
    | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA or AMD GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.3 GB | Edit keeps a video's background music; clean references from videos (Hybrid Demucs) |
+   | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; slow without a graphics card |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
@@ -147,7 +148,7 @@ options (all of them: `./setup.sh --help`):
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (NLLB-200 1.3B); `yes` adds it also without a GPU. |
-| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox`, and any of `training,translation,better_translation,native_accent,music_removal,ukrainian`); later runs keep the same set. |
+| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
 | `--skip-toolchain` | Install no toolchains or system packages (the app's own setup runs this way, with `--gui`). |
@@ -549,11 +550,16 @@ part. **Play take** plays back what you recorded.
 
 ### Remove background noise from a take
 
-Next to **Play take**, a saved take has a switch: **Original | No noise**. **No noise** makes a copy of the take
-without the background noise (fan, hum, street, people talking nearby) and uses it instead: training, the reference
-clip cut from your recordings and Speak all take the copy. With a graphics card it takes a few seconds; on a computer
-without one, about three seconds for each second of the take; after that, switching is instant. **Original** brings
-the recording back as it was. Switch while the take plays to compare: playback goes on at the same place.
+Next to **Play take**, a saved take has a switch: **Original | No noise**. **No noise** uses a copy of the take
+without the background noise (fan, hum, street, people talking nearby) instead: training, the reference clip cut from
+your recordings and Speak all take the copy. The noise is removed while you record (DPDFNet2, on the processor), so
+the copy is ready when you stop and switching is instant. A file you imported takes a moment the first time: about a
+tenth of its length on a desktop computer, under half on a laptop. **Original** brings the recording back as it was.
+Switch while the take plays to compare: playback goes on at the same place.
+
+The optional **Better noise removal** part (Settings > Modules) cleans takes better (Inworld Voice Isolator). With it
+the copy is made when you first press **No noise**: a few seconds with a graphics card, about three seconds for each
+second of the take without one.
 
 The take is checked again on each switch, so a background-noise note can go away. The copy can sound slightly flatter
 than the recording; on a clean recording keep **Original**. A take too noisy to be saved (*Please record again*) has

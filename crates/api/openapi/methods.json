@@ -1998,7 +1998,7 @@
     {
       "name": "dataset.add",
       "summary": "Add or replace a dataset part",
-      "description": "Reads any audio file (or a video's audio track), trims and normalises it, stores it as dataset/part<N>.wav replacing an older take, and refreshes reference.wav (a manual choice is kept). bad_request for takes under 0.3 s or below 16 kHz; not_found for an unknown voice or file.",
+      "description": "Reads any audio file (or a video's audio track), trims and normalises it, stores it as dataset/part<N>.wav replacing an older take, and refreshes reference.wav (a manual choice is kept). With live_id, the copy without background noise that recording.live made while the take was recorded is trimmed the same way and kept in clean/part<N>.wav, so dataset.clean true is instant. bad_request for takes under 0.3 s or below 16 kHz; not_found for an unknown voice or file.",
       "job": false,
       "params": {
         "type": "object",
@@ -2027,6 +2027,10 @@
           "language": {
             "type": "string",
             "description": "With start_over: the voice's new language code"
+          },
+          "live_id": {
+            "type": "string",
+            "description": "The id the take was sent under to recording.live"
           }
         },
         "required": [
@@ -2183,7 +2187,7 @@
     {
       "name": "dataset.clean",
       "summary": "Use a part's copy without background noise, or its recording",
-      "description": "clean true: the engine removes the background noise from dataset/part<N>.wav with Inworld Voice Isolator (on the GPU; on a CPU about 3 s for each second of audio), the copy is normalised and becomes the part, and the recording moves to original/part<N>.wav; clean false: the recording comes back and the copy is kept in clean/part<N>.wav, so the next clean true is instant. Asking for the side already in place changes nothing. The verdict, issues and reference clip follow the file in place (a manual reference keeps its window). A new dataset.add of the part or dataset.remove drops the kept recording and copy. not_found for a missing part; not_ready when setup has not installed the noise removal model.",
+      "description": "clean true: the part's copy without background noise becomes dataset/part<N>.wav and the recording moves to original/part<N>.wav. The copy is the one recording.live made while the take was recorded, or one kept in clean/part<N>.wav; otherwise the engine makes it: with DPDFNet2 on the CPU (about a tenth of the take's length on a desktop CPU), or with Inworld Voice Isolator when Better noise removal is installed and on. clean false: the recording comes back and the copy is kept in clean/part<N>.wav, so the next clean true is instant. Asking for the side already in place changes nothing. The verdict, issues and reference clip follow the file in place (a manual reference keeps its window). A new dataset.add of the part or dataset.remove drops the kept recording and copy. not_found for a missing part; not_ready when setup has not installed the noise removal model.",
       "job": false,
       "params": {
         "type": "object",
@@ -3599,6 +3603,53 @@
           "silence_pct",
           "verdict",
           "issues"
+        ]
+      }
+    },
+    {
+      "name": "recording.live",
+      "summary": "Remove the noise from a take while it is being recorded",
+      "description": "The caller appends the take's samples (mono float32, little-endian, at sample_rate) to the file at path and calls this after each piece with the number of samples written so far. The engine runs DPDFNet2 over the new samples; dataset.add with live_id then keeps the copy without noise. live is false when the noise removal model is missing, when Better noise removal is on (it cleans takes after they are saved), or after the take was saved; the caller then stops sending. A stream nobody saves is dropped after 10 minutes with its file.",
+      "job": false,
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The take's id, the same for every piece"
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path of the file the samples are appended to"
+          },
+          "sample_rate": {
+            "type": "integer",
+            "description": "Sample rate of the samples",
+            "minimum": 8000
+          },
+          "frames": {
+            "type": "integer",
+            "description": "Samples in the file so far",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "sample_rate",
+          "frames"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "description": "The engine took the piece; false: stop sending"
+          }
+        },
+        "required": [
+          "live"
         ]
       }
     },

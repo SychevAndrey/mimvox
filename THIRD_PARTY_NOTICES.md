@@ -108,6 +108,21 @@ chosen; none of it is part of this repository or of the app's installers.
   environment and not redistributed by the project.
 - **num2words** (LGPL-2.1), for numbers in the text front-end.
 
+### Noise removal (Record's "No noise")
+
+- **DPDFNet2** (Ceva Inc., Apache-2.0): the ONNX file `onnx/dpdfnet2_48khz_hr.onnx` from the Hugging Face repository
+  `Ceva-IP/DPDFNet` (10 MB), which setup downloads into `<data>/runtime/models/dpdfnet` at a pinned revision (checked by
+  SHA-256; this project does not redistribute it). The engine runs it with its own code, not Ceva's `dpdfnet` package.
+  Code: `github.com/ceva-ip/DPDFNet`. Paper: Rika, Sapir, Gus, "DPDFNet: Boosting DeepFilterNet2 via Dual-Path RNN",
+  arXiv:2512.16420.
+- DPDFNet extends **DeepFilterNet2** by Hendrik Schröter et al. (`github.com/Rikorose/DeepFilterNet`, MIT or Apache-2.0).
+  Papers: Schröter et al., "DeepFilterNet2: Towards Real-Time Speech Enhancement on Embedded Devices for Full-Band
+  Audio", IWAENC 2022, and "DeepFilterNet: Perceptually Motivated Real-Time Speech Enhancement", Interspeech 2023.
+- **Inworld Voice Isolator v1** (Inworld AI, Apache-2.0), only with the optional "Better noise removal" component: the
+  `inworld-voice-isolation` package from PyPI and the checkpoint `denoiser.safetensors` or `denoiser_realtime.safetensors`
+  from the Hugging Face repository `inworld/voice-isolator`, downloaded by setup at a pinned revision (checked by
+  SHA-256). Code: `github.com/inworld-ai/voice-isolator`.
+
 ### Hybrid Demucs (Remove background music)
 
 - **Model code:** `torchaudio.models.hdemucs_high` in torchaudio (BSD-2-Clause, the `LICENSE` of `pytorch/audio`), a port

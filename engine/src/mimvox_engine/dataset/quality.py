@@ -34,14 +34,15 @@ def _sum_squares(y: np.ndarray, block: int = 1 << 20) -> float:
     return total
 
 
-def measure(y: np.ndarray, sr: int) -> dict[str, Any]:
-    """Keys starting with ``_`` are frame-level arrays other modules reuse."""
+def measure(y: np.ndarray, sr: int, denoised: bool = False) -> dict[str, Any]:
+    """Keys starting with ``_`` are frame-level arrays other modules reuse. Digitally silent frames (a noise gate, zero
+    padding) do not count towards the noise floor, unless ``denoised``: in a copy without noise they are its pauses."""
     n = len(y)
     peak = max(float(np.max(y)), -float(np.min(y))) if n else 0.0
     clipping_pct = float(100.0 * np.count_nonzero(np.abs(y) >= peak * 0.999) / n) if peak >= 0.95 else 0.0
     rms = float(np.sqrt(_sum_squares(y) / n)) if n else 0.0
     fdb = frame_db(y, sr)
-    live = fdb[fdb > -90.0]
+    live = np.maximum(fdb, -90.0) if denoised else fdb[fdb > -90.0]
     if live.size < 10:
         noise_floor, speech = -90.0, -90.0
     else:

@@ -465,6 +465,17 @@ def test_an_older_runtime_keeps_its_omnivoice(tmp_path):
     assert "omnivoice" in s.components
 
 
+def test_better_noise_removal_is_installed_only_when_asked(tmp_path):
+    s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
+    s.resolve_components(setup.parse_args([]))
+    assert "better_noise_removal" not in s.components
+    s.resolve_components(setup.parse_args(["--add", "better_noise_removal"]))
+    assert "better_noise_removal" in s.components
+    write_runtime(s, components=("speech", "omnivoice", "better_noise_removal"))
+    s.resolve_components(setup.parse_args([]))
+    assert "better_noise_removal" in s.components
+
+
 def test_omnivoice_is_installed_when_no_voice_model_is_chosen(tmp_path):
     s = make(tmp_path / "data")
     s.resolve_components(setup.parse_args(["--components", "speech,training"]))
@@ -503,7 +514,7 @@ def test_step_sizes_follow_the_device(tmp_path):
     assert cpu.step_gb("runtime_toml") == 0.0
 
 
-def test_the_noise_removal_checkpoint_follows_the_device(tmp_path, monkeypatch):
+def fetch_names(monkeypatch):
     fetched = []
 
     def fetch(url, target, sha, label):
@@ -512,16 +523,33 @@ def test_the_noise_removal_checkpoint_follows_the_device(tmp_path, monkeypatch):
         target.write_bytes(b"x")
 
     monkeypatch.setattr(setup, "fetch_checked", fetch)
-    s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
+    return fetched
+
+
+def test_the_noise_removal_model_is_the_same_on_every_device(tmp_path, monkeypatch):
+    fetched = fetch_names(monkeypatch)
+    s = make(tmp_path / "data")
     assert not s.step_present("denoise")
+    assert s.step_gb("denoise") < 0.02
     s.denoise_model()
+    s.gpu = setup.Gpu("cuda")
     assert s.step_present("denoise")
-    s.gpu = setup.Gpu("cpu")
-    assert not s.step_present("denoise")
-    assert s.step_gb("denoise") < 0.25
     s.denoise_model()
+    assert fetched == ["dpdfnet2_48khz_hr.onnx"]
+
+
+def test_the_better_noise_removal_checkpoint_follows_the_device(tmp_path, monkeypatch):
+    fetched = fetch_names(monkeypatch)
+    s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
+    assert not s.step_present("better_denoise")
+    s.better_denoise_model()
+    assert s.step_present("better_denoise")
+    s.gpu = setup.Gpu("cpu")
+    assert not s.step_present("better_denoise")
+    assert s.step_gb("better_denoise") < 0.25
+    s.better_denoise_model()
     assert fetched == ["denoiser.safetensors", "denoiser_realtime.safetensors"]
-    assert [p.name for p in (s.models_dir / setup.DENOISE_DIR).iterdir()] == ["denoiser_realtime.safetensors"]
+    assert [p.name for p in (s.models_dir / setup.ISOLATOR_DIR).iterdir()] == ["denoiser_realtime.safetensors"]
 
 
 def test_a_step_already_in_place_is_known_before_the_run(tmp_path):
@@ -663,6 +691,7 @@ def run_steps(tmp_path, monkeypatch):
             "omnivoice_models",
             "whisper_model",
             "denoise_model",
+            "better_denoise_model",
             "cast_runtime",
             "cast_model",
             "holos_env",
@@ -691,6 +720,14 @@ def test_a_failed_optional_part_leaves_it_out_of_runtime_toml(run_steps, capsys)
     }
     text = s.runtime_toml.read_text(encoding="utf-8")
     assert 'components = ["speech", "omnivoice", "ukrainian"]' in text
+
+
+def test_a_failed_better_noise_removal_leaves_only_it_out(run_steps, capsys):
+    s, run = run_steps
+    assert run("omnivoice,better_noise_removal", {"better_denoise_model"}) == 1
+    missing = done_event(capsys.readouterr().out)["missing"]
+    assert [m["id"] for m in missing] == ["better_noise_removal"]
+    assert 'components = ["speech", "omnivoice"]' in s.runtime_toml.read_text(encoding="utf-8")
 
 
 def test_a_failed_speech_model_is_optional_while_another_installs(run_steps, capsys):

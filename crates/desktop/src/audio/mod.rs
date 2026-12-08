@@ -325,6 +325,21 @@ impl Recorder {
         }
     }
 
+    /// Samples captured so far.
+    pub fn captured(&self) -> usize {
+        self.shared.samples.load(Ordering::Relaxed) as usize
+    }
+
+    /// The samples captured from index `from` on.
+    pub fn samples_from(&self, from: usize) -> Vec<f32> {
+        lock(&self.shared.buffer).get(from..).map(<[f32]>::to_vec).unwrap_or_default()
+    }
+
+    /// Ends the capture; `samples_from` and `stop` still give what was recorded.
+    pub fn end_capture(&mut self) {
+        self.halt();
+    }
+
     /// Stops and writes a mono 16-bit WAV at the device rate.
     pub fn stop(mut self, path: &Path) -> anyhow::Result<RecInfo> {
         self.halt();

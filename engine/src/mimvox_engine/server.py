@@ -302,6 +302,7 @@ def _components(ctx: Server, translators: list[str], zero_shot_vc: bool) -> list
         "better_translation": "nllb-1.3b" in translators,
         "native_accent": zero_shot_vc,
         "music_removal": speech.separator_path(ctx.data_dir).is_file(),
+        "better_noise_removal": speech.denoiser_path(ctx.data_dir) is not None,
         "ukrainian": holos.installed(ctx.runtime, honour_off=False),
         "voxcpm": VOXCPM.installed(ctx.runtime, honour_off=False),
         "chatterbox": CHATTERBOX.installed(ctx.runtime, honour_off=False),

@@ -20,9 +20,12 @@
 * **Texts keep away from the edges:** a recording part with a two-line title has room above and below, and the export
   button on Speak's Results card stays inside the card in every language.
 * **Remove background noise from a recorded take:** a saved take has an **Original | No noise** switch next to **Play
-  take**. **No noise** makes a copy without the background noise (Inworld Voice Isolator, which setup now installs)
-  and uses it for training, the reference clip and Speak; **Original** brings the recording back unchanged. Switching
-  while the take plays goes on at the same place, so the two are easy to compare. This version needs a setup update.
+  take**. **No noise** uses a copy without the background noise for training, the reference clip and Speak;
+  **Original** brings the recording back unchanged. The noise is removed while you record (DPDFNet2 by Ceva, based on
+  DeepFilterNet, a 10 MB model that runs on the processor), so the copy is ready when you stop, even on a computer
+  without a graphics card. Switching while the take plays goes on at the same place, so the two are easy to compare.
+  The optional **Better noise removal** part in Settings > Modules gives cleaner copies (Inworld Voice Isolator), made
+  when you first press **No noise**. This version needs a setup update.
 
 ## 0.10.0
 

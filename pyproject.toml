@@ -7,7 +7,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = []
 
 [dependency-groups]
-test = ["pytest>=8", "numpy", "scipy", "soundfile"]
+test = ["pytest>=8", "numpy", "scipy", "soundfile", "soxr"]
 
 [tool.pytest.ini_options]
 testpaths = ["engine/tests"]

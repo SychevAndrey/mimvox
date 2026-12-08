@@ -184,6 +184,8 @@ pub struct Take {
     /// The part holds its copy without background noise.
     pub clean: bool,
     pub cleaning: bool,
+    /// The engine removed the noise while this take was recorded (`recording.live`); `dataset.add` saves that copy.
+    pub live: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -245,11 +247,23 @@ enum Pending {
     Add { part: usize, dest: PathBuf },
     Combine { part: usize },
     Clean { part: usize, resume: Option<f32> },
+    Live { id: String },
     Summary,
 }
 
+/// The samples of a recording go to the engine about once a second, so the take is without noise when it stops.
+struct Live {
+    id: String,
+    path: PathBuf,
+    sent: usize,
+    on: bool,
+}
+
+const LIVE_PIECE_S: f32 = 1.0;
+
 pub struct Active {
     recorder: Option<Recorder>,
+    live: Option<Live>,
     /// Tells this capture's level events from those of an earlier one.
     seq: u64,
     pub part: usize,
@@ -426,7 +440,7 @@ impl RecordState {
                 self.files.stage = FilesStage::Failed { message: t("record.engine_not_running") };
             }
             Pending::Clean { part, .. } => self.clean_failed(part, &t("record.engine_not_running")),
-            Pending::Summary => {}
+            Pending::Live { .. } | Pending::Summary => {}
         }
     }
 
@@ -553,7 +567,38 @@ impl RecordState {
         {
             let path = self.tmp_path(a.part);
             let _ = guard(|| r.stop(&path));
+            if let Some(live) = a.live {
+                let _ = std::fs::remove_file(live.path);
+            }
         }
+    }
+
+    /// Appends what the microphone gave since the last piece to the live file and tells the engine; `min` samples at
+    /// least.
+    fn send_live(&mut self, min: usize) {
+        let Some(a) = self.active.as_mut() else { return };
+        let (Some(rec), Some(live)) = (a.recorder.as_ref(), a.live.as_mut()) else { return };
+        if !live.on || rec.captured().saturating_sub(live.sent) < min.max(1) {
+            return;
+        }
+        let new = rec.samples_from(live.sent);
+        let bytes: Vec<u8> = new.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let written = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&live.path)
+            .and_then(|mut f| std::io::Write::write_all(&mut f, &bytes));
+        if let Err(e) = written {
+            eprintln!("mimvox: live noise removal stopped: {e}");
+            live.on = false;
+            return;
+        }
+        live.sent += new.len();
+        let params = json!({
+            "id": live.id, "path": live.path, "sample_rate": rec.sample_rate(), "frames": live.sent,
+        });
+        let id = live.id.clone();
+        self.request("recording.live", params, Pending::Live { id });
     }
 
     fn tmp_path(&self, part: usize) -> PathBuf {
@@ -583,8 +628,12 @@ impl RecordState {
         match guard(|| Recorder::start(self.input_device.as_deref(), Some(meter_sink(seq, on_capture)))) {
             Ok(rec) => {
                 self.notice = None;
+                let wav = self.tmp_path(self.current);
+                let id = wav.file_stem().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                let live = Live { path: wav.with_extension("f32"), id, sent: 0, on: true };
                 self.active = Some(Active {
                     recorder: Some(rec),
+                    live: Some(live),
                     seq,
                     part: self.current,
                     level: 0.0,
@@ -598,9 +647,14 @@ impl RecordState {
     }
 
     fn stop_recording(&mut self) {
+        if let Some(rec) = self.active.as_mut().and_then(|a| a.recorder.as_mut()) {
+            rec.end_capture();
+        }
+        self.send_live(0);
         let Some(mut a) = self.active.take() else { return };
         let part = a.part;
         let Some(rec) = a.recorder.take() else { return };
+        let live = a.live.filter(|l| l.on && l.sent > 0).map(|l| l.id);
         let path = self.tmp_path(part);
         match guard(|| rec.stop(&path)) {
             Ok(info) => {
@@ -609,6 +663,7 @@ impl RecordState {
                         status: TakeStatus::Checking,
                         duration_s: info.duration_s,
                         path: Some(info.path.clone()),
+                        live,
                         ..Take::default()
                     };
                 }
@@ -945,6 +1000,13 @@ impl RecordState {
             (Pending::Clean { part, .. }, Err(e)) => {
                 self.clean_failed(part, &errors::say_or(e, &t("record.noise_not_removed")))
             }
+            (Pending::Live { id }, answer) => {
+                if answer.as_ref().map_or(true, |v| v.get("live").and_then(Value::as_bool) != Some(true))
+                    && let Some(live) = self.active.as_mut().and_then(|a| a.live.as_mut()).filter(|l| l.id == id)
+                {
+                    live.on = false;
+                }
+            }
             (Pending::Summary, Ok(v)) => {
                 let s = parse_summary(v.get("summary").unwrap_or(v));
                 self.apply_summary(s);
@@ -982,6 +1044,9 @@ impl RecordState {
         params["language"] = json!(self.plan.as_ref().map_or_else(|| self.lang().to_owned(), |p| p.language.clone()));
         if self.over {
             params["start_over"] = json!(true);
+        }
+        if let Some(id) = self.takes.get(part).and_then(|t| t.live.clone()) {
+            params["live_id"] = json!(id);
         }
         if !self.request("dataset.add", params, Pending::Add { part, dest }) {
             self.set_take_failed(part, &t("record.engine_not_running"));
@@ -1056,6 +1121,8 @@ fn on_capture(s: &mut AppState, seq: u64, ev: CaptureEvent) -> bool {
             if peak >= 0.99 {
                 a.clipped = true;
             }
+            let piece = a.recorder.as_ref().map_or(0, |r| (r.sample_rate() as f32 * LIVE_PIECE_S) as usize);
+            s.record.send_live(piece);
             true
         }
         // Stop reports it ("nothing was recorded" or a short take); keep the capture until then.
@@ -1563,6 +1630,45 @@ mod language_tests {
         assert_eq!(plain_name(&s, "fr"), "My voice (French) #1");
         s.shell.voices[0].name = "My voice (French) #1".into();
         assert_eq!(plain_name(&s, "fr"), "My voice (French) #2");
+    }
+
+    #[test]
+    fn a_take_cleaned_while_recording_is_saved_with_its_live_copy() {
+        let mut s = state(0);
+        s.record.plan = Some(plan());
+        s.record.takes = vec![Take { live: Some("record-part1-7".into()), ..Take::default() }];
+        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        let (m, p, _) = s.record.outbox.last().unwrap();
+        assert_eq!((m.as_str(), &p["live_id"]), ("dataset.add", &json!("record-part1-7")));
+
+        s.record.takes = vec![Take::default()];
+        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        assert_eq!(s.record.outbox.last().unwrap().1.get("live_id"), None);
+    }
+
+    #[test]
+    fn the_engine_saying_no_stops_the_live_pieces() {
+        let mut s = state(0);
+        let live = Live { id: "a".into(), path: PathBuf::from("/t/a.f32"), sent: 48000, on: true };
+        s.record.active = Some(Active {
+            recorder: None,
+            live: Some(live),
+            seq: 0,
+            part: 0,
+            level: 0.0,
+            peak: 0.0,
+            elapsed_s: 1.0,
+            clipped: false,
+        });
+        s.record.pending.insert(1, Pending::Live { id: "other".into() });
+        s.record.on_response(1, &Ok(json!({"live": false})));
+        assert!(s.record.active.as_ref().unwrap().live.as_ref().unwrap().on);
+        s.record.pending.insert(2, Pending::Live { id: "a".into() });
+        s.record.on_response(2, &Ok(json!({"live": true})));
+        assert!(s.record.active.as_ref().unwrap().live.as_ref().unwrap().on);
+        s.record.pending.insert(3, Pending::Live { id: "a".into() });
+        s.record.on_response(3, &Ok(json!({"live": false})));
+        assert!(!s.record.active.as_ref().unwrap().live.as_ref().unwrap().on);
     }
 
     #[test]

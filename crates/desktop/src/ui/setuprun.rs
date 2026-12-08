@@ -61,7 +61,6 @@ pub fn stopped_message(kind: Option<&str>) -> String {
     }
 }
 
-#[derive(Default)]
 pub struct SetupRunState {
     pub phase: Phase,
     pub steps: Vec<Step>,
@@ -76,6 +75,25 @@ pub struct SetupRunState {
     /// Setup's kind of failure when it stopped before its steps.
     pub stopped_kind: Option<String>,
 }
+
+impl Default for SetupRunState {
+    fn default() -> Self {
+        Self {
+            phase: Phase::default(),
+            steps: Vec::new(),
+            log: VecDeque::new(),
+            show_log: false,
+            adding: None,
+            removing: None,
+            left_out: ASKED_FOR.iter().map(|&id| id.to_owned()).collect(),
+            missing: Vec::new(),
+            stopped_kind: None,
+        }
+    }
+}
+
+/// Parts left out of a first setup until the user ticks them.
+const ASKED_FOR: [&str; 1] = ["better_noise_removal"];
 
 /// Must match setup.py's COMPONENTS, sizes included.
 pub struct Component {
@@ -95,6 +113,7 @@ impl Component {
             "better_translation" => t("components.better_translation.name"),
             "native_accent" => t("components.native_accent.name"),
             "music_removal" => t("components.music_removal.name"),
+            "better_noise_removal" => t("components.better_noise_removal.name"),
             "ukrainian" => t("components.ukrainian.name"),
             "cast" => t("components.cast.name"),
             id => id.to_owned(),
@@ -110,6 +129,7 @@ impl Component {
             "better_translation" => t("components.better_translation.in_sentence"),
             "native_accent" => t("components.native_accent.in_sentence"),
             "music_removal" => t("components.music_removal.in_sentence"),
+            "better_noise_removal" => t("components.better_noise_removal.in_sentence"),
             "ukrainian" => t("components.ukrainian.in_sentence"),
             "cast" => t("components.cast.in_sentence"),
             _ => self.label(),
@@ -127,6 +147,7 @@ impl Component {
             "better_translation" => t("components.better_translation.what"),
             "native_accent" => t("components.native_accent.what"),
             "music_removal" => t("components.music_removal.what"),
+            "better_noise_removal" => t("components.better_noise_removal.what"),
             "ukrainian" => t("components.ukrainian.what"),
             "cast" => t("components.cast.what"),
             _ => String::new(),
@@ -134,7 +155,7 @@ impl Component {
     }
 }
 
-pub const COMPONENTS: [Component; 11] = [
+pub const COMPONENTS: [Component; 12] = [
     Component { id: "speech", gb: 9.3 },
     Component { id: "omnivoice", gb: 3.3 },
     Component { id: "voxcpm", gb: 6.0 },
@@ -144,6 +165,7 @@ pub const COMPONENTS: [Component; 11] = [
     Component { id: "better_translation", gb: 2.7 },
     Component { id: "native_accent", gb: 2.0 },
     Component { id: "music_removal", gb: 0.3 },
+    Component { id: "better_noise_removal", gb: 0.3 },
     Component { id: "ukrainian", gb: 1.5 },
     Component { id: "cast", gb: 7.4 },
 ];

@@ -349,5 +349,7 @@
   "worker.oom.vram_room_retry": "Nie można teraz uruchomić: {label}. Karta graficzna nie ma dość wolnej pamięci (wolne było {free} z {total} GB). Zamknij programy, które jej używają, i spróbuj ponownie.",
   "worker.too_short_to_convert": "Nagranie jest za krótkie do konwersji.",
   "worker.translation_missing": "Model tłumaczenia nie jest zainstalowany. Zainstaluj Tłumaczenie w sekcji Ustawienia > Moduły.",
-  "worker.watermark_missing": "Część, która oznacza wygenerowaną mowę jako utworzoną przez AI, nie jest zainstalowana. Uruchom instalację ponownie, aby ją zainstalować."
+  "worker.watermark_missing": "Część, która oznacza wygenerowaną mowę jako utworzoną przez AI, nie jest zainstalowana. Uruchom instalację ponownie, aby ją zainstalować.",
+  "setup.step.better_denoise": "Model lepszego usuwania szumu",
+  "setup.step.remove_better_noise_removal": "Usuwanie: lepsze usuwanie szumu"
 }

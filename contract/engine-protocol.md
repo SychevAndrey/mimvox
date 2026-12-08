@@ -280,10 +280,15 @@ the quick check, and only then delete the old directory.
 <data>/runtime/models/demucs/hdemucs_high_trained.pt  # Hybrid Demucs (torchaudio HDEMUCS_HIGH_MUSDB_PLUS, 335 MB, SHA-256
                                              #  a004b279...7816) for remove_music; fetched by setup over HTTPS (resumable
                                              #  .part file next to it); never auto-downloaded, missing -> music not removed
-<data>/runtime/models/voice-isolator/        # Inworld Voice Isolator v1 for dataset.clean: denoiser.safetensors (offline, 256 MB)
-                                             #  with a GPU, denoiser_realtime.safetensors (233 MB) on a CPU; fetched by setup
-                                             #  over HTTPS at a pinned revision with its SHA-256; never auto-downloaded
+<data>/runtime/models/dpdfnet/dpdfnet2_48khz_hr.onnx  # DPDFNet2 (Ceva, Apache-2.0, based on DeepFilterNet; 10 MB) for
+                                             #  recording.live and dataset.clean, on the CPU; fetched by setup over HTTPS at a
+                                             #  pinned revision with its SHA-256; never auto-downloaded
+<data>/runtime/models/voice-isolator/        # Inworld Voice Isolator v1, the optional better_noise_removal: used by
+                                             #  dataset.clean instead of DPDFNet2 when installed and on. denoiser.safetensors
+                                             #  (offline, 256 MB) with a GPU, denoiser_realtime.safetensors (233 MB) on a CPU;
+                                             #  fetched by setup over HTTPS at a pinned revision with its SHA-256
 <data>/tmp/clean-<voice_id>-part<N>.wav      # the copy without noise while dataset.clean writes it
+<data>/tmp/record-part<N>-<ms>.f32           # a take's samples while it is recorded (recording.live; deleted by dataset.add)
 <data>/tmp/separate-<job>/                   # mix.npy / vocals.npy of the file being separated (deleted after each file)
 <data>/runtime/engine/.venv/                 # the engine environment (setup): engine, OmniVoice worker, speech worker
 <data>/runtime/models/omnivoice/             # OmniVoice weights k2-fsa/OmniVoice (3.3 GB), fetched by setup with `hf download`; never auto-downloaded
@@ -339,7 +344,8 @@ letters, Latin accents dropped (`Zoë` -> `zoe`, `ß` -> `ss`); a name with noth
 - `components`: the parts of the runtime that are installed, from the files on disk (setup's `COMPONENTS`): `speech`
   (the engine environment and Whisper: always there in a complete runtime), `omnivoice` (the OmniVoice weights), `training` (Applio/RVC: Train, voice match, Redub's
   Convert voice), `translation` (NLLB-200 600M: Redub's Translate & dub), `better_translation` (NLLB-200 1.3B),
-  `native_accent` (Seed-VC), `music_removal` (Hybrid Demucs) and `ukrainian` (HolosTTS: Ukrainian with exact word
+  `native_accent` (Seed-VC), `music_removal` (Hybrid Demucs), `better_noise_removal` (Inworld Voice Isolator: cleaner
+  takes than the built-in DPDFNet2, not installed unless chosen) and `ukrainian` (HolosTTS: Ukrainian with exact word
   stress, see [Ukrainian with exact stress](#ukrainian-with-exact-stress-holostts)). The app offers to install a missing one where it is
   needed (setup `--add <component>`). `omnivoice`, `voxcpm` and `chatterbox` are the voice-cloning models, at least one of
   them installed (see
@@ -763,8 +769,16 @@ in the order quick, standard, pro.
 `expected_s` (the estimated reading time of the text) adds a "shorter than expected" warning below 60 percent of it.
 Errors: `not_found` (no such file), `bad_request` (unreadable or empty audio).
 
+### `recording.live`
+`{"id","path","sample_rate","frames"}` -> `{"live":bool}`. While a take is recorded the app appends its samples (mono
+float32, little-endian) to the file at `path` about once a second and sends the number of samples written so far; the
+engine runs DPDFNet2 over the new ones on the CPU, so when `dataset.add` comes with `live_id` the copy without noise is
+ready. `live` false: the noise removal model is missing, `better_noise_removal` is installed and on (it cleans takes
+after they are saved), or the take was already saved; the app stops sending. Pieces may arrive out of order: each reads
+the file up to its `frames`. A stream no `dataset.add` takes is dropped with its file after 10 minutes.
+
 ### `dataset.add` / `dataset.remove` / `dataset.summary` / `dataset.clean`
-- `dataset.add {"voice_id","part_index","path","expected_s"?,"start_over"?,"language"?}`: with `start_over` the voice
+- `dataset.add {"voice_id","part_index","path","expected_s"?,"start_over"?,"language"?,"live_id"?}`: with `start_over` the voice
   first loses everything but its id, name and creation time (recordings, reference clips, media pool, trained model)
   and takes `language`; then the part is added as usual. Otherwise it reads any audio file (also the audio track of a
   video; so a user can import an existing file as a dataset part instead of recording), trims leading/trailing silence
@@ -772,14 +786,18 @@ Errors: `not_found` (no such file), `bad_request` (unreadable or empty audio).
   `dataset/part<N>.wav` (resampled to 44.1 kHz only above 48 kHz), replaces an older take of that part, refreshes
   `reference.wav` (see [Reference clip](#reference-clip-voicesreference_candidates--voicesset_reference): a 15-20 s
   window scored by SNR, speaking rate near the voice's median, few long pauses and the part's reading-text title; a
-  manual choice is kept). The verdict is about the trimmed take.
+  manual choice is kept). The verdict is about the trimmed take. With `live_id` (see
+  [`recording.live`](#recordinglive)) the take's copy without noise is trimmed at the same places, normalised and kept
+  in `clean/part<N>.wav`, so `dataset.clean` with `true` needs no model.
   -> `{"part":{"index","duration_s","verdict","issues","clean"},"summary":{...}}`. `bad_request` for takes under 0.3 s
   or below 16 kHz; `not_found` for an unknown voice or file.
 - `dataset.remove {"voice_id","part_index"}` -> `{"summary":{...}}` (removing a missing part is not an error).
-- `dataset.clean {"voice_id","part_index","clean"}`: with `"clean":true` the speech worker removes the background noise
-  from `part<N>.wav` (Inworld Voice Isolator: the offline checkpoint on a GPU, the realtime one on a CPU, about 3 s for
-  each second of audio; the request returns when it is done), the copy is normalised and becomes `part<N>.wav`, and the
-  recording moves to `original/part<N>.wav`; with `false` the recording comes back and the copy waits in
+- `dataset.clean {"voice_id","part_index","clean"}`: with `"clean":true` the copy without background noise in
+  `clean/part<N>.wav` becomes `part<N>.wav` and the recording moves to `original/part<N>.wav`. Without a kept copy the
+  engine makes one first (the request returns when it is done) and normalises it: DPDFNet2 on the CPU (about a tenth of
+  the take's length on a desktop CPU, under half on a laptop's), or, when `better_noise_removal` is installed and on,
+  the speech worker's Inworld Voice Isolator (the offline checkpoint on a GPU, the realtime one on a CPU, about 3 s for
+  each second of audio). With `false` the recording comes back and the copy waits in
   `clean/part<N>.wav`, so the next `true` takes it without running the model again. Asking for the side already in
   place changes nothing. The part's verdict, issues and reference windows
   follow the file in place, and `reference.wav` is cut again from it (a manual choice keeps its window). A new

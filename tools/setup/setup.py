@@ -232,12 +232,16 @@ DEMUCS_DIR = "demucs"
 DEMUCS_FILE = "hdemucs_high_trained.pt"
 DEMUCS_SIZE = 334_697_255
 DEMUCS_SHA256 = "a004b2790d73ffeaa535db458a1a79b539dfdbafbccc31f275d07e632ebd7816"
-# Inworld Voice Isolator v1 removes background noise from recordings. A CPU gets the realtime checkpoint: the offline
-# one took 111 s there for 17 s of speech, the realtime one 24 s for 8.8 s.
-DENOISE_DIR = "voice-isolator"
-DENOISE_URL = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/{}"
-DENOISE_GPU = ("denoiser.safetensors", 256_260_128, "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53")
-DENOISE_CPU = (
+# DPDFNet2 (Ceva, Apache-2.0, based on DeepFilterNet) removes background noise from recordings on the CPU.
+DPDFNET_DIR = "dpdfnet"
+DPDFNET_URL = "https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/{}"
+DPDFNET = ("dpdfnet2_48khz_hr.onnx", 10_493_337, "7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b")
+# "Better noise removal" (optional): Inworld Voice Isolator v1. A CPU gets the realtime checkpoint: the offline one took
+# 111 s there for 17 s of speech, the realtime one 24 s for 8.8 s.
+ISOLATOR_DIR = "voice-isolator"
+ISOLATOR_URL = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/{}"
+ISOLATOR_GPU = ("denoiser.safetensors", 256_260_128, "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53")
+ISOLATOR_CPU = (
     "denoiser_realtime.safetensors",
     232_780_800,
     "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
@@ -356,6 +360,7 @@ COMPONENTS = {
     "better_translation": BETTER_TRANSLATION_GB,  # NLLB-200 1.3B (a 5.5 GB download)
     "native_accent": ZERO_SHOT_GB,  # Seed-VC: the native accent of voices that are not trained
     "music_removal": SEPARATION_GB,  # Hybrid Demucs: background music out of media files
+    "better_noise_removal": 0.3,  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
     "ukrainian": UKRAINIAN_GB,  # HolosTTS: Ukrainian with exact word stress
     "voxcpm": 6.0,
     "chatterbox": 4.3,
@@ -368,6 +373,7 @@ STEP_COMPONENTS = {
     "omnivoice": "omnivoice",
     "whisper": "speech",
     "denoise": "speech",
+    "better_denoise": "better_noise_removal",
     "speech_models": "translation",
     "better_translation": "better_translation",
     "separation": "music_removal",
@@ -1050,7 +1056,8 @@ class Setup:
             "engine_env": 7.7 if big else 2.0,
             "omnivoice": OMNIVOICE_GB,
             "whisper": 1.6,
-            "denoise": self.denoise_file[1] / 1e9,
+            "denoise": DPDFNET[1] / 1e9,
+            "better_denoise": self.isolator_file[1] / 1e9,
             "speech_models": 2.5,
             "better_translation": NLLB_BIG_DOWNLOAD_GB,
             "separation": SEPARATION_GB,
@@ -1076,7 +1083,8 @@ class Setup:
             "engine_env": lambda: self.engine_python().exists(),
             "omnivoice": lambda: self._has(self.omnivoice_model, OMNIVOICE_REQUIRED),
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
-            "denoise": (models / DENOISE_DIR / self.denoise_file[0]).is_file,
+            "denoise": (models / DPDFNET_DIR / DPDFNET[0]).is_file,
+            "better_denoise": (models / ISOLATOR_DIR / self.isolator_file[0]).is_file,
             "speech_models": lambda: self._has(models / NLLB_DIR, NLLB_REQUIRED),
             "better_translation": self.has_better_translation,
             "separation": (models / DEMUCS_DIR / DEMUCS_FILE).is_file,
@@ -1323,8 +1331,9 @@ class Setup:
         return shutil.disk_usage(self._existing_parent(self.data_dir)).free / 1e9
 
     def resolve_components(self, args: argparse.Namespace) -> None:
-        """``--components``, else what an earlier run installed, else everything (better_translation only with a CUDA /
-        ROCm GPU); then ``--add``, ``--better-translation`` and ``--no-zero-shot-vc``. ``speech`` is always in."""
+        """``--components``, else what an earlier run installed, else everything but better_noise_removal
+        (better_translation only with a CUDA / ROCm GPU); then ``--add``, ``--better-translation`` and
+        ``--no-zero-shot-vc``. ``speech`` is always in."""
 
         def parse(value: str) -> set[str]:
             items = {x.strip() for x in value.split(",") if x.strip()}
@@ -1342,7 +1351,7 @@ class Setup:
             # an older setup (after a downgrade) drops the components it does not know from runtime.toml
             chosen = set(previous) | {n for n in CLONE_MODELS if (self.clone_models_dir(n) / CLONE_STAMP).is_file()}
         else:
-            chosen = set(COMPONENTS)
+            chosen = set(COMPONENTS) - {"better_noise_removal"}
         if (
             "better_translation" in chosen
             and self.gpu.backend != "cuda"
@@ -1442,6 +1451,7 @@ class Setup:
                 "better_translation": "better translation",
                 "native_accent": "native accent (Seed-VC, GPL-3.0)",
                 "music_removal": "music removal",
+                "better_noise_removal": "better noise removal (Inworld Voice Isolator)",
                 "ukrainian": "Ukrainian speech (HolosTTS)",
                 "voxcpm": "VoxCPM2 voice cloning",
                 "chatterbox": "Chatterbox voice cloning",
@@ -2069,6 +2079,7 @@ class Setup:
             "better_translation": [self.models_dir / NLLB_BIG_DIR],
             "native_accent": [self.seed_vc, self.seed_vc_models],
             "music_removal": [self.models_dir / DEMUCS_DIR],
+            "better_noise_removal": [self.models_dir / ISOLATOR_DIR],
             "ukrainian": [self.holos_venv.parent, self.holos_models],
             "cast": [self.llama_dir, self.models_dir / CAST_DIR],
             **{name: [self.clone_venv(name).parent, self.clone_models_dir(name)] for name in CLONE_MODELS},
@@ -2090,20 +2101,33 @@ class Setup:
             say("Language identification model (fastText lid.176): downloading (about 1 MB)...")
             fetch_checked(LID_URL, lid, LID_SHA256, "the language identification model")
 
-    @property
-    def denoise_file(self) -> tuple[str, int, str]:
-        return DENOISE_CPU if self.gpu.backend == "cpu" else DENOISE_GPU
-
     def denoise_model(self) -> None:
-        name, size, sha = self.denoise_file
-        target = self.models_dir / DENOISE_DIR / name
+        name, size, sha = DPDFNET
+        target = self.models_dir / DPDFNET_DIR / name
         if target.is_file():
-            say("Noise removal model (Inworld Voice Isolator): present.")
+            say("Noise removal model (DPDFNet2): present.")
         else:
-            say(f"Noise removal model (Inworld Voice Isolator): downloading (about {size / 1e6:.0f} MB, resumable)...")
+            say(f"Noise removal model (DPDFNet2): downloading (about {size / 1e6:.0f} MB)...")
             expect_download(size)
-            fetch_checked(DENOISE_URL.format(name), target, sha, "the noise removal model")
-        for other in (DENOISE_GPU, DENOISE_CPU):
+            fetch_checked(DPDFNET_URL.format(name), target, sha, "the noise removal model")
+
+    @property
+    def isolator_file(self) -> tuple[str, int, str]:
+        return ISOLATOR_CPU if self.gpu.backend == "cpu" else ISOLATOR_GPU
+
+    def better_denoise_model(self) -> None:
+        name, size, sha = self.isolator_file
+        target = self.models_dir / ISOLATOR_DIR / name
+        if target.is_file():
+            say("Better noise removal model (Inworld Voice Isolator): present.")
+        else:
+            say(
+                f"Better noise removal model (Inworld Voice Isolator): downloading (about {size / 1e6:.0f} MB, "
+                "resumable)..."
+            )
+            expect_download(size)
+            fetch_checked(ISOLATOR_URL.format(name), target, sha, "the better noise removal model")
+        for other in (ISOLATOR_GPU, ISOLATOR_CPU):
             if other[0] != name:
                 (target.parent / other[0]).unlink(missing_ok=True)
 
@@ -2884,8 +2908,10 @@ class Setup:
             )
         if not (self.models_dir / "whisper" / WHISPER_FILE).is_file():
             say("Whisper turbo checkpoint: not downloaded yet (setup fetches it; otherwise the first Redub does).")
-        if not (self.models_dir / DENOISE_DIR / self.denoise_file[0]).is_file():
+        if not (self.models_dir / DPDFNET_DIR / DPDFNET[0]).is_file():
             say("Noise removal model: not downloaded yet (run setup again to add it).")
+        if has("better_noise_removal") and not (self.models_dir / ISOLATOR_DIR / self.isolator_file[0]).is_file():
+            say("Better noise removal model: not downloaded yet (run setup again to add it).")
         if has("music_removal"):
             demucs = self.models_dir / DEMUCS_DIR / DEMUCS_FILE
             if demucs.is_file() and demucs.stat().st_size == DEMUCS_SIZE:
@@ -3073,8 +3099,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--components",
         metavar="LIST",
         help=f"what to install, comma separated ({', '.join(COMPONENTS)}; speech is always included). "
-        "Default: what an earlier run installed, else everything (better_translation only with a "
-        "GPU)",
+        "Default: what an earlier run installed, else everything but better_noise_removal (better_translation only "
+        "with a GPU)",
     )
     parser.add_argument("--add", metavar="LIST", help="install these components in addition to the installed ones")
     parser.add_argument(
@@ -3238,6 +3264,7 @@ def remove_components(setup: Setup, value: str) -> int:
         "better_translation": "Better translation",
         "native_accent": "Native accent",
         "music_removal": "Music removal",
+        "better_noise_removal": "Better noise removal",
         "ukrainian": "Ukrainian speech",
         "cast": "Character voices",
         **{name: f"{spec['label']} voice cloning" for name, spec in CLONE_MODELS.items()},
@@ -3249,6 +3276,7 @@ def remove_components(setup: Setup, value: str) -> int:
         "better_translation": t("setup.step.remove_better_translation"),
         "native_accent": t("setup.step.remove_native_accent"),
         "music_removal": t("setup.step.remove_music_removal"),
+        "better_noise_removal": t("setup.step.remove_better_noise_removal"),
         "ukrainian": t("setup.step.remove_ukrainian"),
         "cast": t("setup.step.remove_cast"),
     }
@@ -3449,6 +3477,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             plan.append(("better_translation", "Better translation model", t("setup.step.better_translation")))
         if has("music_removal"):
             plan.append(("separation", "Music removal model", t("setup.step.separation")))
+        if has("better_noise_removal"):
+            plan.append(("better_denoise", "Better noise removal model", t("setup.step.better_denoise")))
     if has("cast"):
         plan.append(("cast_runtime", "Character voices: runtime", t("setup.step.cast_runtime")))
         if models:
@@ -3523,8 +3553,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 attempt("better_translation", setup.better_translation_model)
             if has("music_removal"):
                 attempt("separation", setup.separation_model)
+            if has("better_noise_removal"):
+                attempt("better_denoise", setup.better_denoise_model)
     else:
-        skipped("omnivoice", "whisper", "denoise", "speech_models", "better_translation", "separation")
+        skipped(
+            "omnivoice", "whisper", "denoise", "speech_models", "better_translation", "separation", "better_denoise"
+        )
     if has("cast") and attempt("cast_runtime", setup.cast_runtime):
         if models:
             attempt("cast_model", setup.cast_model)

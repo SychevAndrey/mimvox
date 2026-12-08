@@ -11,10 +11,10 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import aio, config, paths, speech
+from .. import aio, config, denoise, paths, speech
 from ..i18n import t
 from ..registry import EngineError, method
-from . import pace, quality
+from . import live, pace, quality
 from ._audio import HOP_S, read_audio, resample, write_wav
 from .levels import level_for, message_for, recommended_epochs
 
@@ -122,22 +122,29 @@ def _existing_parts(vdir: str | Path) -> list[int]:
 
 
 def trim_silence(y: np.ndarray, sr: int, m: dict[str, Any]) -> np.ndarray:
+    start, end = trim_span(y, sr, m)
+    return y[start:end]
+
+
+def trim_span(y: np.ndarray, sr: int, m: dict[str, Any]) -> tuple[int, int]:
+    """Where ``trim_silence`` cuts ``y``."""
+    whole = 0, len(y)
     if m["speech_db"] <= -90.0:
-        return y
+        return whole
     fdb = m["_frame_db"]
     thr = max(m["noise_floor_db"] + 10.0, m["speech_db"] - 35.0)
     above = fdb >= thr
     k = TRIM_MIN_FRAMES
     if len(above) < k:
-        return y
+        return whole
     run = np.convolve(above.astype(np.int8), np.ones(k, dtype=np.int8), mode="valid") == k
     idx = np.flatnonzero(run)
     if idx.size == 0:
-        return y
+        return whole
     hop = max(int(sr * HOP_S), 1)
     start = max(int(idx[0] * hop - TRIM_PAD_S * sr), 0)
     end = min(int((idx[-1] + k) * hop + int(sr * 0.025) + TRIM_PAD_S * sr), len(y))
-    return y[start:end] if end - start > sr * 0.3 else y
+    return (start, end) if end - start > sr * 0.3 else whole
 
 
 def normalise(y: np.ndarray, m: dict[str, Any]) -> np.ndarray:
@@ -387,15 +394,24 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", t("dataset.recording_too_short"))
     if sr < quality.MIN_SAMPLE_RATE:
         raise EngineError("bad_request", t("dataset.sample_rate_too_low", rate=sr))
+    cleaned = live.finish(params["live_id"]) if isinstance(params.get("live_id"), str) else None
+    if cleaned is not None:
+        cleaned = resample(cleaned, denoise.RATE, sr)
+        cleaned = np.pad(cleaned[: len(y)], (0, max(len(y) - len(cleaned), 0)))
     if sr > MAX_RATE:
         y, sr = resample(y, sr, 44100), 44100
+        cleaned = None if cleaned is None else resample(cleaned, sr, 44100)
     y = y - float(np.mean(y))
     m0 = quality.measure(y, sr)
-    y = trim_silence(y, sr, m0)
+    start, end = trim_span(y, sr, m0)
+    y = y[start:end]
     m1 = quality.measure(y, sr)
     expected = params.get("expected_s")
     verdict, issues = quality.assess(m1, float(expected) if isinstance(expected, (int, float)) else None)
     y = normalise(y, m1)
+    if cleaned is not None:
+        cleaned = cleaned[start:end] - float(np.mean(cleaned[start:end]))
+        cleaned = normalise(cleaned, quality.measure(cleaned, sr))
     with _LOCK:
         if params.get("start_over") is True:
             _start_over(vdir, params.get("language"))
@@ -405,6 +421,9 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         write_wav(_part_path(vdir, n), y, sr)
         _original_path(vdir, n).unlink(missing_ok=True)
         _clean_path(vdir, n).unlink(missing_ok=True)
+        if cleaned is not None:
+            _clean_path(vdir, n).parent.mkdir(exist_ok=True)
+            write_wav(_clean_path(vdir, n), cleaned, sr)
         meta = _load_meta(vdir)
         others = {k: v for k, v in meta["parts"].items() if k != str(n)}
         meta["parts"][str(n)] = {
@@ -446,9 +465,14 @@ async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     if await aio.run_io(_clean_path(vdir, n).is_file):
         return await aio.run_io(_swap_clean, vdir, n, _clean_path(vdir, n))
     data = config.data_dir(ctx)
-    if speech.denoiser_path(data.root) is None:
-        raise EngineError("not_ready", t("dataset.denoise_missing"))
     part = _part_path(vdir, n)
+    if not live.better_on(data.root):
+        model = denoise.model_path(data.root)
+        if model is None:
+            raise EngineError("not_ready", t("dataset.denoise_missing"))
+        if not await aio.run_io(part.is_file):
+            raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
+        return await aio.run_io(_clean_here, vdir, n, model, data.tmp / f"clean-{vdir.name}-part{n}.wav")
     if not await aio.run_io(part.is_file):
         raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
     from .. import tts
@@ -474,6 +498,17 @@ async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("cancelled", t("dataset.noise_not_removed")) from None
     finally:
         await aio.run_io(out.unlink, missing_ok=True)
+
+
+def _clean_here(vdir: Path, n: int, model: Path, out: Path) -> dict[str, Any]:
+    """DPDFNet2 on the engine's CPU."""
+    y, sr = read_audio(_part_path(vdir, n))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        write_wav(out, resample(denoise.clean(model, y, sr), denoise.RATE, sr), sr)
+        return _swap_clean(vdir, n, out)
+    finally:
+        out.unlink(missing_ok=True)
 
 
 def _swap_clean(vdir: Path, n: int, path: Path | bool | None) -> dict[str, Any]:
@@ -509,7 +544,7 @@ def _swap_clean(vdir: Path, n: int, path: Path | bool | None) -> dict[str, Any]:
                 path.replace(part)
             else:
                 write_wav(part, y, sr)
-            m = quality.measure(y, sr)
+            m = quality.measure(y, sr, denoised=True)
             verdict, issues = quality.assess(m, info.get("expected_s"))
             info.update(verdict=verdict, issues=issues, snr_db=round(m["snr_db"], 1))
             info["clipping_pct"] = round(m["clipping_pct"], 3)

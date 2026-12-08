@@ -254,14 +254,30 @@ pub fn scene_recording(s: &mut AppState) {
         Level::ZeroShot,
         "Enough for a quick clone. Keep going to train.",
     ));
-    s.record.active =
-        Some(Active { recorder: None, seq: 0, part: 1, level: 0.42, peak: 0.55, elapsed_s: 37.0, clipped: false });
+    s.record.active = Some(Active {
+        recorder: None,
+        live: None,
+        seq: 0,
+        part: 1,
+        level: 0.42,
+        peak: 0.55,
+        elapsed_s: 37.0,
+        clipped: false,
+    });
 }
 
 pub fn scene_recording_loud(s: &mut AppState) {
     scene_recording(s);
-    s.record.active =
-        Some(Active { recorder: None, seq: 0, part: 1, level: 0.97, peak: 1.0, elapsed_s: 12.0, clipped: true });
+    s.record.active = Some(Active {
+        recorder: None,
+        live: None,
+        seq: 0,
+        part: 1,
+        level: 0.97,
+        peak: 1.0,
+        elapsed_s: 12.0,
+        clipped: true,
+    });
 }
 
 pub fn scene_saved_with_issues(s: &mut AppState) {
