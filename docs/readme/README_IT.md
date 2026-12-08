@@ -6,7 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-it.svg?label=versione" alt="Ultima versione"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI dell'ultima pull request unita"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-it.svg?label=download" alt="Download"></a>
-    <a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
+    <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-it.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=sito%20web&message=hevlich.com%2Fmimvox&color=5faaf0" alt="sito web: hevlich.com/mimvox"></a>
   </p>
   <p>

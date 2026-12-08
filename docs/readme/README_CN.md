@@ -6,7 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-cn.svg?label=%E7%89%88%E6%9C%AC" alt="最新版本"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="最近一次合并的拉取请求的 CI"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-cn.svg?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="下载量"></a>
-    <a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
+    <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-cn.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=%E7%BD%91%E7%AB%99&message=hevlich.com%2Fmimvox&color=5faaf0" alt="网站: hevlich.com/mimvox"></a>
   </p>
   <p>

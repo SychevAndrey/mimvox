@@ -6,7 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-uk.svg?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F" alt="Остання версія"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI останнього злитого pull request"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-uk.svg?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D0%BD%D1%8F" alt="Завантаження"></a>
-    <a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
+    <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-uk.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=%D1%81%D0%B0%D0%B9%D1%82&message=hevlich.com%2Fmimvox&color=5faaf0" alt="сайт: hevlich.com/mimvox"></a>
   </p>
   <p>
