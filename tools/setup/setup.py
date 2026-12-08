@@ -319,6 +319,18 @@ ENGINE_PACKAGES = (
     "setuptools==81.0.0",  # Perth imports pkg_resources, which setuptools 82 drops
     "inworld-voice-isolation==1.0.0",
 )
+ONNXRUNTIME = "onnxruntime==1.32.0"  # DPDFNet2
+
+
+def onnx_runs() -> bool:
+    """DPDFNet2 is left out on macOS 13: onnxruntime has no build for Python 3.14 there."""
+    return sys.platform != "darwin" or int(platform.mac_ver()[0].split(".")[0] or 0) >= 14
+
+
+def engine_packages() -> tuple[str, ...]:
+    return (*ENGINE_PACKAGES, ONNXRUNTIME) if onnx_runs() else ENGINE_PACKAGES
+
+
 # --no-deps: its Stanza dependency (and the ~500 MB of models Stanza downloads) is only needed for the context mode,
 # which is not used; the dictionary-only mode works offline.
 ENGINE_NO_DEPS = ("ukrainian-word-stress==2.1.0",)
@@ -2400,7 +2412,7 @@ class Setup:
             py,
             "--compile-bytecode",
             *ENGINE_TORCH,
-            *ENGINE_PACKAGES,
+            *engine_packages(),
             *lock_args("engine"),
             *extra,
         )
@@ -2429,7 +2441,7 @@ class Setup:
 
     def engine_env(self) -> None:
         stamp_value = (
-            f"{' '.join(ENGINE_TORCH)} {' '.join(ENGINE_PACKAGES)} {' '.join(ENGINE_NO_DEPS)} "
+            f"{' '.join(ENGINE_TORCH)} {' '.join(engine_packages())} {' '.join(ENGINE_NO_DEPS)} "
             f"{self.gpu.build} {self.plat} {lock_stamp('engine')}"
         )
 
@@ -3470,7 +3482,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if has("omnivoice"):
             plan.append(("omnivoice", "OmniVoice: model", t("setup.step.omnivoice")))
         plan.append(("whisper", "Speech recognition (Whisper)", t("setup.step.whisper")))
-        plan.append(("denoise", "Noise removal model", t("setup.step.denoise")))
+        if onnx_runs():
+            plan.append(("denoise", "Noise removal model", t("setup.step.denoise")))
         if has("translation"):
             plan.append(("speech_models", "Translation model", t("setup.step.speech_models")))
         if better:
@@ -3546,7 +3559,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if has("omnivoice"):
                 attempt("omnivoice", setup.omnivoice_models)
             attempt("whisper", setup.whisper_model)
-            attempt("denoise", setup.denoise_model)
+            if onnx_runs():
+                attempt("denoise", setup.denoise_model)
             if has("translation"):
                 attempt("speech_models", setup.speech_models)
             if better:

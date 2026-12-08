@@ -816,3 +816,20 @@ def test_a_running_engine_under_a_cyrillic_path_is_found_on_windows(monkeypatch)
     found = move_runtime.running_processes(old, windows=True)
     assert seen["encoding"] == "utf-8" and seen["errors"] == "replace"
     assert found and found[0].startswith("pid 4242")
+
+
+@pytest.mark.parametrize(
+    ("system", "mac", "runs"), [("linux", "", True), ("darwin", "14.2", True), ("darwin", "13.6", False)]
+)
+def test_noise_removal_needs_onnxruntime_which_macos_13_lacks(monkeypatch, system, mac, runs):
+    monkeypatch.setattr(setup.sys, "platform", system)
+    monkeypatch.setattr(setup.platform, "mac_ver", lambda: (mac, ("", "", ""), "arm64"))
+    assert setup.onnx_runs() is runs
+    assert (setup.ONNXRUNTIME in setup.engine_packages()) is runs
+
+
+def test_macos_13_installs_everything_but_the_noise_removal_model(run_steps, capsys, monkeypatch):
+    _, run = run_steps
+    monkeypatch.setattr(setup, "onnx_runs", lambda: False)
+    assert run("omnivoice", {"denoise_model"}) == 0
+    assert "missing" not in done_event(capsys.readouterr().out)

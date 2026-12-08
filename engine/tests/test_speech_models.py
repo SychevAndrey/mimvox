@@ -211,7 +211,7 @@ def test_redub_refuses_an_unknown_or_missing_model(tmp_path):
 
 def test_every_speech_environment_pins_transformers_and_the_hub():
     setup = _setup_module()
-    for packages in (setup.ENGINE_PACKAGES, setup.CLONE_MODELS["voxcpm"]["packages"]):
+    for packages in ((*setup.ENGINE_PACKAGES, setup.ONNXRUNTIME), setup.CLONE_MODELS["voxcpm"]["packages"]):
         names = {p.split("==")[0] for p in packages if "==" in p}
         assert {"transformers", "huggingface-hub"} <= names, packages
 
@@ -226,7 +226,13 @@ def test_workers_run_without_hub_kernels(monkeypatch):
 def test_every_environment_has_a_lock_that_agrees_with_setup():
     setup = _setup_module()
     envs = {
-        "engine": (*setup.ENGINE_TORCH, *setup.ENGINE_PACKAGES, *setup.ENGINE_NO_DEPS, *setup.SEEDVC_PACKAGES),
+        "engine": (
+            *setup.ENGINE_TORCH,
+            *setup.ENGINE_PACKAGES,
+            setup.ONNXRUNTIME,
+            *setup.ENGINE_NO_DEPS,
+            *setup.SEEDVC_PACKAGES,
+        ),
         "holos": (*setup.ENGINE_TORCH, *setup.HOLOS_PACKAGES, *setup.HOLOS_NO_DEPS),
         "applio": (),
         **{name: (*setup.ENGINE_TORCH, *spec["packages"]) for name, spec in setup.CLONE_MODELS.items()},
