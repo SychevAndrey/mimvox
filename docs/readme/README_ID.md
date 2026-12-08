@@ -5,7 +5,7 @@
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://img.shields.io/github/v/release/tarpetos/mimvox?label=rilis&color=e8743b" alt="Rilis terbaru"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://img.shields.io/github/actions/workflow/status/tarpetos/mimvox/merged.yml?branch=master&label=CI" alt="CI dari pull request terakhir yang digabungkan"></a>
-    <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://img.shields.io/github/downloads/tarpetos/mimvox/total?label=unduhan" alt="Unduhan"></a>
+    <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftarpetos.github.io%2Fmimvox%2Fdownloads.json&label=unduhan" alt="Unduhan"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/github/sponsors/tarpetos?label=sponsor&logo=githubsponsors&color=ea4aaa" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=situs%20web&message=hevlich.com%2Fmimvox&color=5faaf0" alt="situs web: hevlich.com/mimvox"></a>
   </p>

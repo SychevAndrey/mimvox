@@ -5,7 +5,7 @@
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://img.shields.io/github/v/release/tarpetos/mimvox?label=%EB%A6%B4%EB%A6%AC%EC%8A%A4&color=e8743b" alt="최신 릴리스"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://img.shields.io/github/actions/workflow/status/tarpetos/mimvox/merged.yml?branch=master&label=CI" alt="마지막으로 병합된 풀 리퀘스트의 CI"></a>
-    <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://img.shields.io/github/downloads/tarpetos/mimvox/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C" alt="다운로드 수"></a>
+    <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftarpetos.github.io%2Fmimvox%2Fdownloads.json&label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C" alt="다운로드 수"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/github/sponsors/tarpetos?label=sponsor&logo=githubsponsors&color=ea4aaa" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=%EC%9B%B9%EC%82%AC%EC%9D%B4%ED%8A%B8&message=hevlich.com%2Fmimvox&color=5faaf0" alt="웹사이트: hevlich.com/mimvox"></a>
   </p>
