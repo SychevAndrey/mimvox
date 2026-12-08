@@ -1,5 +1,35 @@
 # Registro delle modifiche
 
+## 0.10.1
+
+* **Rimuovere il rumore di fondo da una ripresa registrata:** una ripresa salvata ha un selettore **Originale | Senza
+  rumore** accanto ad **Ascolta**. **Senza rumore** usa una copia senza il rumore di fondo per l'addestramento, la clip
+  di riferimento e Parla; **Originale** riporta la registrazione com'era. Il rumore viene rimosso mentre registri
+  (DPDFNet2 di Ceva, basato su DeepFilterNet, un modello da 10 MB che gira sul processore), così la copia è pronta
+  appena ti fermi, anche su un computer senza scheda grafica. Se cambi mentre la ripresa è in riproduzione, l'ascolto
+  prosegue dallo stesso punto, così è facile confrontare le due. Il componente facoltativo **Rimozione del rumore
+  migliore** in Impostazioni > Moduli dà copie più pulite (Inworld Voice Isolator), create la prima volta che premi
+  **Senza rumore**. Questa versione richiede un aggiornamento dell'installazione.
+  Su macOS 13 funziona solo **Rimozione del rumore migliore**, perché DPDFNet2 richiede macOS 14.
+* **Il parlato generato è contrassegnato come creato dall'IA:** tutto il parlato che generano Parla, Libro, Modifica e
+  Design (anche tramite l'API e MCP) porta una filigrana non udibile (Perth di Resemble AI), e i suoi file un tag
+  «AI-generated with Mimvox», che resta nelle esportazioni e nei video.
+* **L'addestramento non viene più fermato per mancanza di memoria quando ce n'è in abbondanza:** su Linux un breve
+  blocco, per esempio mentre un addestramento salva i progressi, contava come memoria insufficiente anche con gran parte
+  della RAM libera. Ora Mimvox ferma un modello solo quando il computer deve anche rileggere memoria dal disco.
+* **OmniVoice può usare una nuova voce su schede come la GTX 1650:** lì il controllo di una nuova clip di riferimento
+  falliva, perché i pesi a mezza precisione di Whisper danno risultati non validi su queste schede. Ora Whisper viene
+  rieseguito a precisione piena e la mantiene per il resto della sessione.
+* **MCP elenca i modelli:** il nuovo strumento `list_models` restituisce ogni modello di clonazione vocale installato
+  con le sue lingue e i segni vocali che usa. Gli strumenti per i libri e per Ripronuncia indicano che i segni
+  funzionano anche lì, e ora gli strumenti chiamano Redub come l'app: Edit (Modifica).
+* **Cambiare la lingua dell'app cambia tutti i testi in una volta:** le schede di registrazione si ricaricano nella
+  nuova lingua, le vecchie righe di errore spariscono e i passaggi del setup mostrano i loro nomi nella nuova lingua.
+* **Auto torna nell'elenco dei modelli di Parla per l'ucraino:** con HolosTTS installato, l'elenco mostrava HolosTTS ma
+  non Auto.
+* **I testi restano lontani dai bordi:** una parte di registrazione con un titolo su due righe ha spazio sopra e sotto,
+  e il pulsante di esportazione della scheda Risultati di Parla resta dentro la scheda in ogni lingua.
+
 ## 0.10.0
 
 * **L'app in 15 lingue:** un pulsante con la bandiera nella barra superiore sceglie la lingua: inglese, ucraino, russo,

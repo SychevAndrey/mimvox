@@ -1,5 +1,36 @@
 # Registro de cambios
 
+## 0.10.1
+
+* **Quitar el ruido de fondo de una toma grabada:** una toma guardada tiene un selector **Original | Sin ruido** junto a
+  **Escuchar toma**. **Sin ruido** usa una copia sin el ruido de fondo para el entrenamiento, el clip de referencia y
+  Hablar; **Original** recupera la grabación sin cambios. El ruido se quita mientras grabas (DPDFNet2 de Ceva, basado en
+  DeepFilterNet, un modelo de 10 MB que funciona en el procesador), así que la copia está lista en cuanto paras, incluso
+  en un ordenador sin tarjeta gráfica. Si cambias mientras suena la toma, sigue en el mismo punto, así que es fácil
+  comparar las dos. El componente opcional **Mejor eliminación de ruido** de Ajustes > Módulos da copias más limpias
+  (Inworld Voice Isolator), que se crean la primera vez que pulsas **Sin ruido**. Esta versión necesita una
+  actualización de la instalación.
+  En macOS 13 solo funciona **Mejor eliminación de ruido**, porque DPDFNet2 necesita macOS 14.
+* **La voz generada se marca como creada por IA:** toda la voz que generan Hablar, Libro, Editar y Diseñar (también a
+  través de la API y MCP) lleva una marca de agua inaudible (Perth de Resemble AI), y sus archivos, una etiqueta
+  «AI-generated with Mimvox» que se conserva en las exportaciones y los vídeos.
+* **El entrenamiento ya no se detiene por falta de memoria cuando sobra:** en Linux, una pausa breve, como cuando un
+  entrenamiento guarda su progreso, contaba como falta de memoria aunque la mayor parte de la RAM estuviera libre. Ahora
+  Mimvox detiene un modelo solo cuando el ordenador además tiene que volver a leer memoria del disco.
+* **OmniVoice puede usar una voz nueva en tarjetas como la GTX 1650:** allí fallaba la comprobación de un clip de
+  referencia nuevo, porque los pesos de media precisión de Whisper dan resultados no válidos en esas tarjetas. Ahora
+  Whisper se vuelve a ejecutar con precisión completa y la mantiene durante el resto de la sesión.
+* **MCP enumera los modelos:** la nueva herramienta `list_models` da cada modelo de clonación de voz instalado con sus
+  idiomas y las marcas de voz que usa. Las herramientas de libros y de Relocutar indican que las marcas también
+  funcionan ahí, y ahora las herramientas llaman a Redub como la aplicación: Edit (Editar).
+* **Cambiar el idioma de la aplicación cambia todos los textos a la vez:** las tarjetas de grabación se vuelven a cargar
+  en el nuevo idioma, las líneas de error antiguas desaparecen y los pasos de la instalación muestran sus nombres en el
+  nuevo idioma.
+* **Auto vuelve a estar en la lista de modelos de Hablar para el ucraniano:** con HolosTTS instalado, la lista mostraba
+  HolosTTS pero no Auto.
+* **Los textos se apartan de los bordes:** una parte de grabación con un título de dos líneas tiene espacio arriba y
+  abajo, y el botón de exportar de la tarjeta Resultados de Hablar se queda dentro de la tarjeta en todos los idiomas.
+
 ## 0.10.0
 
 * **La aplicación en 15 idiomas:** un botón con una bandera en la barra superior elige el idioma: inglés, ucraniano,

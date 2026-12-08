@@ -1,5 +1,36 @@
 # Änderungsprotokoll
 
+## 0.10.1
+
+* **Hintergrundrauschen aus einer Aufnahme entfernen:** Eine gespeicherte Aufnahme hat neben **Anhören** einen
+  Umschalter **Original | Ohne Rauschen**. **Ohne Rauschen** verwendet für das Training, den Referenzclip und „Sprechen“
+  eine Kopie ohne das Hintergrundrauschen; **Original** holt die Aufnahme unverändert zurück. Das Rauschen wird schon
+  während der Aufnahme entfernt (DPDFNet2 von Ceva, basierend auf DeepFilterNet, ein 10-MB-Modell, das auf dem Prozessor
+  läuft), sodass die Kopie bereitsteht, sobald Sie stoppen, auch auf einem Computer ohne Grafikkarte. Wer während der
+  Wiedergabe umschaltet, hört an derselben Stelle weiter, so lassen sich beide leicht vergleichen. Der optionale Teil
+  **Bessere Rauschentfernung** unter „Einstellungen“ > „Module“ liefert sauberere Kopien (Inworld Voice Isolator), die
+  entstehen, wenn Sie zum ersten Mal **Ohne Rauschen** drücken. Diese Version benötigt ein Installations-Update.
+  Unter macOS 13 funktioniert nur **Bessere Rauschentfernung**, da DPDFNet2 macOS 14 braucht.
+* **Erzeugte Sprache ist als KI-erzeugt gekennzeichnet:** Alle Sprache, die „Sprechen“, „Buch“, „Bearbeitung“ und
+  „Gestaltung“ erzeugen (auch über die API und MCP), trägt ein unhörbares Wasserzeichen (Perth von Resemble AI), und
+  ihre Dateien tragen den Tag „AI-generated with Mimvox“, der in Exporten und Videos erhalten bleibt.
+* **Das Training wird nicht mehr wegen Speichermangels gestoppt, wenn reichlich Speicher frei ist:** Unter Linux galt
+  ein kurzes Stocken, etwa wenn ein Training seinen Fortschritt speichert, als knapper Speicher, auch wenn der größte
+  Teil des RAM frei war. Mimvox stoppt ein Modell jetzt nur noch, wenn der Computer zusätzlich Speicher von der
+  Festplatte zurücklesen muss.
+* **OmniVoice kann auf Karten wie der GTX 1650 eine neue Stimme verwenden:** Dort schlug die Prüfung eines neuen
+  Referenzclips fehl, weil die Gewichte von Whisper in halber Genauigkeit auf solchen Karten ungültige Ergebnisse
+  liefern. Whisper läuft jetzt erneut in voller Genauigkeit und bleibt für den Rest der Sitzung dabei.
+* **MCP listet die Modelle auf:** Das neue Tool `list_models` nennt jedes installierte Modell zum Stimmklonen mit seinen
+  Sprachen und den Sprechmarken, die es nutzt. Die Tools für Bücher und „Neu sprechen“ sagen, dass Marken auch dort
+  funktionieren, und die Tools nennen Redub jetzt wie die App: Edit („Bearbeitung“).
+* **Ein Wechsel der App-Sprache ändert alle Texte auf einmal:** Die Aufnahmekarten laden in der neuen Sprache neu, alte
+  Fehlerzeilen verschwinden, und die Einrichtungsschritte zeigen ihre Namen in der neuen Sprache.
+* **„Auto“ steht für Ukrainisch wieder in der Modellliste von „Sprechen“:** Mit installiertem HolosTTS zeigte die Liste
+  HolosTTS, aber nicht „Auto“.
+* **Texte halten Abstand zu den Rändern:** Ein Aufnahmeteil mit zweizeiligem Titel hat oben und unten Platz, und die
+  Export-Schaltfläche auf der Karte „Ergebnisse“ in „Sprechen“ bleibt in jeder Sprache innerhalb der Karte.
+
 ## 0.10.0
 
 * **Die App in 15 Sprachen:** Eine Flaggen-Schaltfläche in der oberen Leiste wählt die Sprache: Englisch, Ukrainisch,

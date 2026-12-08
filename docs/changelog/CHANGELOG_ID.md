@@ -1,5 +1,35 @@
 # Catatan perubahan
 
+## 0.10.1
+
+* **Menghapus derau latar dari rekaman:** rekaman yang tersimpan punya sakelar **Asli | Tanpa derau** di samping
+  **Putar rekaman**. **Tanpa derau** memakai salinan tanpa derau latar untuk pelatihan, klip referensi, dan Bicara;
+  **Asli** mengembalikan rekaman tanpa perubahan. Derau dihapus selagi Anda merekam (DPDFNet2 dari Ceva, berbasis
+  DeepFilterNet, model 10 MB yang berjalan di prosesor), sehingga salinannya sudah siap saat Anda berhenti, bahkan di
+  komputer tanpa kartu grafis. Beralih saat rekaman diputar akan melanjutkan dari posisi yang sama, sehingga keduanya
+  mudah dibandingkan. Komponen opsional **Penghapus derau lebih baik** di Pengaturan > Modul menghasilkan salinan yang
+  lebih bersih (Inworld Voice Isolator), yang dibuat saat Anda pertama kali menekan **Tanpa derau**. Versi ini
+  memerlukan pembaruan penyiapan.
+  Di macOS 13 hanya **Penghapus derau lebih baik** yang berfungsi, karena DPDFNet2 memerlukan macOS 14.
+* **Ucapan yang dihasilkan ditandai sebagai buatan AI:** setiap suara yang dibuat Bicara, Buku, Sunting, dan Desain
+  (juga lewat API dan MCP) membawa watermark yang tak terdengar (Perth dari Resemble AI), dan file-nya membawa tag
+  “AI-generated with Mimvox” yang tetap ada di hasil ekspor dan video.
+* **Pelatihan tidak lagi dihentikan karena kurang memori padahal memori masih banyak:** di Linux, jeda singkat, misalnya
+  saat pelatihan menyimpan progresnya, dihitung sebagai memori yang menipis meskipun sebagian besar RAM masih bebas.
+  Kini Mimvox menghentikan model hanya jika komputer juga harus membaca kembali memori dari disk.
+* **OmniVoice bisa memakai suara baru di kartu seperti GTX 1650:** pemeriksaan klip referensi baru gagal di sana, karena
+  bobot setengah presisi Whisper memberi hasil yang tidak valid di kartu seperti itu. Kini Whisper dijalankan ulang
+  dengan presisi penuh dan tetap begitu selama sisa sesi.
+* **MCP mencantumkan model:** alat baru `list_models` memberikan setiap model kloning suara yang terpasang beserta
+  bahasanya dan tanda ucapan yang dipakainya. Alat buku dan Ucapkan ulang menyebutkan bahwa tanda juga berlaku di sana,
+  dan kini alat-alat itu menyebut Redub sebagai Sunting (Edit), seperti aplikasinya.
+* **Mengganti bahasa aplikasi mengubah semua teks sekaligus:** kartu rekaman dimuat ulang dalam bahasa baru, baris galat
+  lama hilang, dan langkah instalasi menampilkan namanya dalam bahasa baru.
+* **Otomatis kembali ada di daftar model Bicara dalam bahasa Ukraina:** dengan HolosTTS terpasang, daftar menampilkan
+  HolosTTS tetapi tidak menampilkan Otomatis.
+* **Teks menjauh dari tepi:** bagian rekaman dengan judul dua baris punya ruang di atas dan di bawahnya, dan tombol
+  ekspor di kartu Hasil pada Bicara tetap berada di dalam kartu dalam setiap bahasa.
+
 ## 0.10.0
 
 * **Aplikasi dalam 15 bahasa:** tombol bendera di bilah atas memilih bahasanya: Inggris, Ukraina, Rusia, Jerman,

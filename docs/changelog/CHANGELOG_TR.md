@@ -1,5 +1,35 @@
 # Değişiklik günlüğü
 
+## 0.10.1
+
+* **Kaydedilen çekimden arka plan gürültüsünü giderme:** kaydedilmiş bir çekimde **Kaydı dinle** düğmesinin yanında bir
+  **Orijinal | Gürültüsüz** anahtarı vardır. **Gürültüsüz**, eğitimde, referans klipte ve Konuşma'da arka plan gürültüsü
+  giderilmiş bir kopyayı kullanır; **Orijinal**, kaydı değiştirilmemiş hâliyle geri getirir. Gürültü siz kayıt yaparken
+  giderilir (Ceva'nın DPDFNet2'si; DeepFilterNet tabanlı, işlemcide çalışan 10 MB'lık bir model), böylece ekran kartı
+  olmayan bir bilgisayarda bile kaydı durdurduğunuzda kopya hazırdır. Çekim çalarken geçiş yapınca çalma aynı yerden
+  sürer, bu yüzden ikisini karşılaştırmak kolaydır. Ayarlar > Modüller'deki isteğe bağlı **Daha iyi gürültü giderme**
+  bileşeni daha temiz kopyalar verir (Inworld Voice Isolator); bunlar **Gürültüsüz**'e ilk bastığınızda oluşturulur. Bu
+  sürüm bir kurulum güncellemesi gerektiriyor.
+  macOS 13'te yalnızca **Daha iyi gürültü giderme** çalışır, çünkü DPDFNet2 macOS 14 gerektirir.
+* **Üretilen konuşma yapay zekâ üretimi olarak işaretlenir:** Konuşma, Kitap, Düzenleme ve Tasarım'ın ürettiği her ses
+  (API ve MCP üzerinden de) duyulmayan bir filigran (Resemble AI'ın Perth'ü), dosyaları da dışa aktarmalarda ve
+  videolarda korunan bir "AI-generated with Mimvox" etiketi taşır.
+* **Bol bellek varken eğitim artık bellek yetersizliğinden durdurulmuyor:** Linux'ta kısa bir takılma, örneğin bir
+  eğitimin ilerlemesini kaydetmesi, RAM'in çoğu boşken bile belleğin azalması sayılıyordu. Mimvox artık bir modeli
+  yalnızca bilgisayar belleği bir de diskten geri okumak zorunda kaldığında durduruyor.
+* **OmniVoice, GTX 1650 gibi kartlarda yeni bir sesi kullanabiliyor:** yeni bir referans klibin kontrolü bu kartlarda
+  başarısız oluyordu, çünkü Whisper'ın yarı hassasiyetli ağırlıkları bu tür kartlarda geçersiz sonuçlar veriyor. Whisper
+  artık tam hassasiyetle yeniden çalışıyor ve oturumun geri kalanında böyle kalıyor.
+* **MCP modelleri listeler:** yeni `list_models` aracı, kurulu her ses klonlama modelini dilleri ve kullandığı konuşma
+  işaretleriyle birlikte verir. Kitap ve yeniden seslendirme araçları işaretlerin orada da çalıştığını söyler; araçlar
+  artık Redub'a uygulamadaki gibi Düzenleme (Edit) diyor.
+* **Uygulama dilini değiştirmek her metni bir anda değiştirir:** kayıt kartları yeni dilde yeniden yüklenir, eski hata
+  satırları kaybolur ve kurulum adımları adlarını yeni dilde gösterir.
+* **Ukraynacada Konuşma'nın model listesine Otomatik geri geldi:** HolosTTS kuruluyken liste HolosTTS'i gösteriyor ama
+  Otomatik'i göstermiyordu.
+* **Metinler kenarlardan uzak durur:** iki satırlık başlığı olan bir kayıt bölümünün üstünde ve altında boşluk kalır,
+  Konuşma'nın Sonuçlar kartındaki dışa aktarma düğmesi de her dilde kartın içinde kalır.
+
 ## 0.10.0
 
 * **Uygulama 15 dilde:** üst çubuktaki bayrak düğmesi dili seçer: İngilizce, Ukraynaca, Rusça, Almanca, Fransızca,

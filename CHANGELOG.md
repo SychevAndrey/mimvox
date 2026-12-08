@@ -1,24 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.10.1
 
-* **OmniVoice can use a new voice on cards like the GTX 1650:** the check of a new reference clip failed there,
-  because Whisper's half-precision weights give invalid results on such cards. Whisper now runs again in full
-  precision and keeps it for the rest of the session.
-* **Training is no longer stopped for want of memory when there is plenty:** on Linux a short stall, such as a
-  training saving its progress, counted as memory running short even with most of the RAM free. Mimvox now stops a
-  model only when the computer also has to read memory back from disk.
-* **Generated speech is marked as AI-made:** every voice Speak, Book, Edit and Design make (through the API and MCP
-  too) carries an inaudible watermark (Resemble AI's Perth), and its files an "AI-generated with Mimvox" tag, kept in
-  exports and videos. Run setup again after updating to install it.
-* **MCP lists the models:** the new `list_models` tool gives each installed voice-cloning model with its languages
-  and the speech marks it uses. The book and re-speak tools say that marks work there too, and the tools call Redub
-  Edit, as the app does.
-* **Switching the app language changes every text at once:** the recording cards load again in the new language, old
-  error lines go, and the setup steps show their names in the new language.
-* **Auto is back in Speak's model list in Ukrainian:** with HolosTTS installed, the list showed HolosTTS but not Auto.
-* **Texts keep away from the edges:** a recording part with a two-line title has room above and below, and the export
-  button on Speak's Results card stays inside the card in every language.
 * **Remove background noise from a recorded take:** a saved take has an **Original | No noise** switch next to **Play
   take**. **No noise** uses a copy without the background noise for training, the reference clip and Speak;
   **Original** brings the recording back unchanged. The noise is removed while you record (DPDFNet2 by Ceva, based on
@@ -26,6 +9,24 @@
   without a graphics card. Switching while the take plays goes on at the same place, so the two are easy to compare.
   The optional **Better noise removal** part in Settings > Modules gives cleaner copies (Inworld Voice Isolator), made
   when you first press **No noise**. This version needs a setup update.
+  On macOS 13 only **Better noise removal** works, as DPDFNet2 needs macOS 14.
+* **Generated speech is marked as AI-made:** every voice Speak, Book, Edit and Design make (through the API and MCP
+  too) carries an inaudible watermark (Resemble AI's Perth), and its files an "AI-generated with Mimvox" tag, kept in
+  exports and videos.
+* **Training is no longer stopped for want of memory when there is plenty:** on Linux a short stall, such as a
+  training saving its progress, counted as memory running short even with most of the RAM free. Mimvox now stops a
+  model only when the computer also has to read memory back from disk.
+* **OmniVoice can use a new voice on cards like the GTX 1650:** the check of a new reference clip failed there,
+  because Whisper's half-precision weights give invalid results on such cards. Whisper now runs again in full
+  precision and keeps it for the rest of the session.
+* **MCP lists the models:** the new `list_models` tool gives each installed voice-cloning model with its languages
+  and the speech marks it uses. The book and re-speak tools say that marks work there too, and the tools now call Redub
+  "Edit", as the app does.
+* **Switching the app language changes every text at once:** the recording cards load again in the new language, old
+  error lines go, and the setup steps show their names in the new language.
+* **Auto is back in Speak's model list in Ukrainian:** with HolosTTS installed, the list showed HolosTTS but not Auto.
+* **Texts keep away from the edges:** a recording part with a two-line title has room above and below, and the export
+  button on Speak's Results card stays inside the card in every language.
 
 ## 0.10.0
 

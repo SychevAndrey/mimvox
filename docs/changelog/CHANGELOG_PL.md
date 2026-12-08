@@ -1,5 +1,35 @@
 # Lista zmian
 
+## 0.10.1
+
+* **Usuwanie szumu tła z nagranego ujęcia:** zapisane ujęcie ma obok **Odtwórz** przełącznik **Oryginał | Bez szumu**.
+  **Bez szumu** używa do treningu, klipu referencyjnego i „Mowy” kopii bez szumu tła; **Oryginał** przywraca nagranie
+  bez zmian. Szum jest usuwany już w trakcie nagrywania (DPDFNet2 od Ceva, oparty na DeepFilterNet, model o rozmiarze
+  10 MB działający na procesorze), więc kopia jest gotowa, gdy tylko zatrzymasz nagrywanie, nawet na komputerze bez
+  karty graficznej. Po przełączeniu w trakcie odtwarzania ujęcia dźwięk gra dalej od tego samego miejsca, więc łatwo
+  porównać obie wersje. Opcjonalna część **Lepsze usuwanie szumu** na ekranie „Ustawienia” > „Moduły” daje czystsze
+  kopie (Inworld Voice Isolator), tworzone przy pierwszym naciśnięciu **Bez szumu**. Ta wersja wymaga aktualizacji
+  komponentów.
+  Na macOS 13 działa tylko **Lepsze usuwanie szumu**, bo DPDFNet2 wymaga macOS 14.
+* **Wygenerowana mowa jest oznaczona jako stworzona przez AI:** cała mowa tworzona w „Mowie”, „Książce”, „Montażu” i
+  „Tworzeniu” (także przez API i MCP) zawiera niesłyszalny znak wodny (Perth od Resemble AI), a jej pliki tag
+  „AI-generated with Mimvox”, który zostaje w eksportach i filmach.
+* **Trening nie jest już zatrzymywany z braku pamięci, gdy jest jej dużo:** na Linuksie krótki przestój, na przykład gdy
+  trening zapisuje postęp, był uznawany za brak pamięci, nawet gdy większość RAM była wolna. Teraz Mimvox zatrzymuje
+  model tylko wtedy, gdy komputer musi też wczytywać pamięć z powrotem z dysku.
+* **OmniVoice może użyć nowego głosu na kartach takich jak GTX 1650:** sprawdzanie nowego klipu referencyjnego kończyło
+  się tam błędem, bo wagi modelu Whisper w połowicznej precyzji dają na takich kartach nieprawidłowe wyniki. Teraz
+  Whisper uruchamia się ponownie w pełnej precyzji i zostaje przy niej do końca sesji.
+* **MCP wymienia modele:** nowe narzędzie `list_models` podaje każdy zainstalowany model klonowania głosu z jego
+  językami i znacznikami mowy, których używa. Narzędzia do książek i „Ponownego odczytania” informują, że znaczniki
+  działają też w nich, a Redub narzędzia nazywają teraz tak jak aplikacja: Edit („Montaż”).
+* **Zmiana języka aplikacji od razu zmienia wszystkie teksty:** karty nagrywania wczytują się ponownie w nowym języku,
+  stare wiersze błędów znikają, a kroki instalacji pokazują swoje nazwy w nowym języku.
+* **Auto wróciło na listę modeli w „Mowie” dla ukraińskiego:** z zainstalowanym HolosTTS lista pokazywała HolosTTS, ale
+  nie Auto.
+* **Teksty trzymają się z dala od krawędzi:** część nagrania z dwuwierszowym tytułem ma odstęp u góry i u dołu, a
+  przycisk eksportu na karcie „Wyniki” w „Mowie” zostaje wewnątrz karty w każdym języku.
+
 ## 0.10.0
 
 * **Aplikacja w 15 językach:** przycisk z flagą na górnym pasku wybiera język: angielski, ukraiński, rosyjski,

@@ -1,5 +1,39 @@
 # Journal des modifications
 
+## 0.10.1
+
+* **Supprimer le bruit de fond d'une prise enregistrée :** une prise sauvegardée a un sélecteur **Original | Sans
+  bruit** à côté de **Écouter**. **Sans bruit** utilise une copie sans le bruit de fond pour l'entraînement, l'extrait
+  de référence et « Parler » ; **Original** rétablit l'enregistrement tel quel. Le bruit est supprimé pendant que vous
+  enregistrez (DPDFNet2 de Ceva, basé sur DeepFilterNet, un modèle de 10 MB qui tourne sur le processeur), si bien que
+  la copie est prête dès que vous arrêtez, même sur un ordinateur sans carte graphique. Si vous changez pendant la
+  lecture de la prise, elle continue au même endroit, ce qui permet de comparer facilement les deux. Le composant
+  optionnel **Suppression du bruit améliorée**, dans « Réglages » > « Modules », donne des copies plus propres (Inworld
+  Voice Isolator), créées la première fois que vous appuyez sur **Sans bruit**. Cette version nécessite une mise à jour
+  de l'installation.
+  Sous macOS 13, seule la **Suppression du bruit améliorée** fonctionne, car DPDFNet2 exige macOS 14.
+* **La parole générée est marquée comme créée par IA :** toute la parole que produisent « Parler », « Livre »,
+  « Montage » et « Créer » (y compris via l'API et MCP) porte un filigrane inaudible (Perth de Resemble AI), et ses
+  fichiers une étiquette « AI-generated with Mimvox », conservée dans les exports et les vidéos.
+* **L'entraînement n'est plus arrêté faute de mémoire quand il en reste beaucoup :** sous Linux, un court blocage, par
+  exemple quand un entraînement enregistre sa progression, comptait comme un manque de mémoire même avec la plus grande
+  partie de la RAM libre. Mimvox n'arrête désormais un modèle que si l'ordinateur doit en plus relire de la mémoire
+  depuis le disque.
+* **OmniVoice peut utiliser une nouvelle voix sur des cartes comme la GTX 1650 :** la vérification d'un nouvel extrait
+  de référence y échouait, car les poids en demi-précision de Whisper donnent des résultats invalides sur ces cartes.
+  Whisper se relance désormais en pleine précision et la garde pour le reste de la session.
+* **MCP liste les modèles :** le nouvel outil `list_models` donne chaque modèle de clonage vocal installé avec ses
+  langues et les marques vocales qu'il utilise. Les outils pour les livres et pour « Redire » indiquent que les marques
+  y fonctionnent aussi, et les outils appellent désormais Redub comme l'application : Edit (« Montage »).
+* **Changer la langue de l'application change tous les textes d'un coup :** les cartes d'enregistrement se rechargent
+  dans la nouvelle langue, les anciennes lignes d'erreur disparaissent, et les étapes d'installation affichent leur nom
+  dans la nouvelle langue.
+* **« Auto » revient dans la liste des modèles de « Parler » pour l'ukrainien :** avec HolosTTS installé, la liste
+  affichait HolosTTS mais pas « Auto ».
+* **Les textes restent à distance des bords :** une partie d'enregistrement avec un titre sur deux lignes a de la place
+  au-dessus et en dessous, et le bouton d'export de la carte « Résultats » de « Parler » reste dans la carte dans toutes
+  les langues.
+
 ## 0.10.0
 
 * **L'application en 15 langues :** un bouton avec un drapeau dans la barre du haut choisit la langue : anglais,

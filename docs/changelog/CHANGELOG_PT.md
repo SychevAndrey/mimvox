@@ -1,5 +1,35 @@
 # Registro de alterações
 
+## 0.10.1
+
+* **Remover o ruído de fundo de um take gravado:** um take salvo tem um seletor **Original | Sem ruído** ao lado de
+  **Ouvir**. **Sem ruído** usa uma cópia sem o ruído de fundo no treinamento, no clipe de referência e em Falar;
+  **Original** traz de volta a gravação sem alterações. O ruído é removido enquanto você grava (DPDFNet2, da Ceva,
+  baseado no DeepFilterNet, um modelo de 10 MB que roda no processador), então a cópia já está pronta quando você para,
+  mesmo em um computador sem placa de vídeo. Trocar enquanto o take toca continua do mesmo ponto, o que facilita
+  comparar os dois. O componente opcional **Remoção de ruído melhor**, em Configurações > Módulos, gera cópias mais
+  limpas (Inworld Voice Isolator), feitas na primeira vez que você clica em **Sem ruído**. Esta versão precisa de uma
+  atualização da instalação.
+  No macOS 13 só funciona a **Remoção de ruído melhor**, pois o DPDFNet2 precisa do macOS 14.
+* **A fala gerada é marcada como feita por IA:** toda voz que Falar, Livro, Editar e Design geram (também pela API e
+  pelo MCP) leva uma marca d'água inaudível (o Perth, da Resemble AI), e os arquivos dela, uma etiqueta "AI-generated
+  with Mimvox", mantida nas exportações e nos vídeos.
+* **O treinamento não é mais parado por falta de memória quando há memória de sobra:** no Linux, uma pausa curta, como a
+  de um treinamento salvando o progresso, contava como falta de memória mesmo com a maior parte da RAM livre. Agora o
+  Mimvox só para um modelo quando o computador também precisa ler memória de volta do disco.
+* **O OmniVoice consegue usar uma voz nova em placas como a GTX 1650:** a verificação de um novo clipe de referência
+  falhava nelas, porque os pesos de meia precisão do Whisper dão resultados inválidos nessas placas. Agora o Whisper
+  roda de novo em precisão total e continua assim pelo resto da sessão.
+* **O MCP lista os modelos:** a nova ferramenta `list_models` informa cada modelo de clonagem de voz instalado, com os
+  idiomas dele e as marcas de fala que ele usa. As ferramentas de livro e de Falar de novo dizem que as marcas funcionam
+  ali também, e agora as ferramentas chamam o Redub de Editar (Edit), como o aplicativo.
+* **Trocar o idioma do aplicativo muda todos os textos de uma vez:** os cards de gravação são carregados de novo no novo
+  idioma, as linhas de erro antigas somem, e as etapas da instalação mostram os nomes no novo idioma.
+* **Auto voltou à lista de modelos de Falar em ucraniano:** com o HolosTTS instalado, a lista mostrava o HolosTTS, mas
+  não o Auto.
+* **Os textos ficam longe das bordas:** uma parte da gravação com título de duas linhas tem espaço acima e abaixo, e o
+  botão de exportação no card Resultados de Falar fica dentro do card em todos os idiomas.
+
 ## 0.10.0
 
 * **O aplicativo em 15 idiomas:** um botão com uma bandeira na barra superior escolhe o idioma: inglês, ucraniano,
