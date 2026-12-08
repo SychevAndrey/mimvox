@@ -327,7 +327,7 @@ fn api_section(s: &AppState, p: Palette) -> El {
             ),
         );
     if let Some(e) = &s.api.port_error {
-        c = c.child(text(e.clone()).key("api-port-error").font(ty::CAPTION).color(p.bad));
+        c = c.child(text(e.get()).key("api-port-error").font(ty::CAPTION).color(p.bad));
     }
     c = c.child(token_block(s, p));
 
@@ -606,7 +606,7 @@ fn scene_engine_starting(s: &mut AppState) {
 }
 
 fn scene_engine_stopped(s: &mut AppState) {
-    with_engine(s, EngineStatus::Stopped { code: Some(1), detail: String::new() });
+    with_engine(s, EngineStatus::Stopped { code: Some(1), detail: Default::default() });
 }
 
 fn scene_engine_models_missing(s: &mut AppState) {
@@ -667,7 +667,7 @@ fn scene_other_engine(s: &mut AppState) {
     s.api.status = Status::Off;
     s.shell.set_engine(super::shell::EngineStatus::Stopped {
         code: None,
-        detail: "another Mimvox engine (the app or mimvox-server) is already running on /data".into(),
+        detail: crate::i18n::Said::key("engine.other_app"),
     });
 }
 

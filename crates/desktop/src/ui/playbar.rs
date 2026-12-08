@@ -3,7 +3,7 @@
 use super::components::{Tone, accent_glass, glass_edge, icon_el, icons};
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
-use crate::i18n::{t, tf};
+use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use rune::{Align, Color, Drag, El, Key, Phase, Side, col, el, row, text};
 use std::path::{Path, PathBuf};
@@ -33,8 +33,8 @@ pub enum Status {
 pub struct Now {
     /// The file; for a live stream its first chunk until [`finish_live`] names the finished take.
     pub path: PathBuf,
-    pub title: String,
-    pub what: String,
+    pub title: Said,
+    pub what: Said,
     pub source: Source,
     pub status: Status,
     pub pos_s: f32,
@@ -103,7 +103,7 @@ fn player_do(s: &AppState, f: impl FnOnce(&crate::audio::Player)) {
     }
 }
 
-fn start(s: &mut AppState, path: &Path, title: String, what: String, source: Source, live: bool) -> Result<(), String> {
+fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source, live: bool) -> Result<(), String> {
     // A stream that reported an error (the device went away) cannot play: open the output again first.
     if s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some()) {
         shell::restart_audio(s);
@@ -197,8 +197,8 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
 pub fn play(
     s: &mut AppState,
     path: &Path,
-    title: impl Into<String>,
-    what: impl Into<String>,
+    title: impl Into<Said>,
+    what: impl Into<Said>,
     source: Source,
 ) -> Result<(), String> {
     start(s, path, title.into(), what.into(), source, false)
@@ -207,8 +207,8 @@ pub fn play(
 pub fn toggle(
     s: &mut AppState,
     path: &Path,
-    title: impl Into<String>,
-    what: impl Into<String>,
+    title: impl Into<Said>,
+    what: impl Into<Said>,
     source: Source,
 ) -> Result<(), String> {
     if s.playbar.now.as_ref().is_some_and(|n| n.path == path && !n.live) {
@@ -223,8 +223,8 @@ pub fn playing(s: &AppState, path: &Path) -> bool {
     s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing && n.path == path)
 }
 
-pub fn play_live(s: &mut AppState, first: &Path, title: impl Into<String>) -> Result<(), String> {
-    start(s, first, title.into(), t("playbar.speak_live"), Source::Speak, true)
+pub fn play_live(s: &mut AppState, first: &Path, title: impl Into<Said>) -> Result<(), String> {
+    start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)
 }
 
 pub fn enqueue(s: &mut AppState, path: &Path) -> Result<(), String> {
@@ -263,7 +263,7 @@ pub fn finish_live(s: &mut AppState, take: Option<(&Path, String)>) {
     if let Some(n) = s.playbar.now.as_mut() {
         n.live = false;
         n.loaded = None;
-        n.what = t("playbar.speak_result");
+        n.what = Said::key("playbar.speak_result");
         if let Some(l) = len {
             n.len_s = l;
         }
@@ -272,7 +272,7 @@ pub fn finish_live(s: &mut AppState, take: Option<(&Path, String)>) {
         }
         if let Some((path, title)) = take {
             n.path = path.to_path_buf();
-            n.title = title;
+            n.title = title.into();
         }
         if n.len_s > 0.0 {
             place(n.pos_s / n.len_s, true);
@@ -931,8 +931,8 @@ pub fn view(s: &AppState, p: Palette, rail: Option<[f32; 4]>, scale: f32, covere
         .max_w(230.0)
         .min_w(0.0)
         .gap(1.0)
-        .child(text(n.title.clone()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
-        .child(text(n.what.clone()).font(ty::CAPTION).color(p.text_faint).truncate());
+        .child(text(n.title.get()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
+        .child(text(n.what.get()).font(ty::CAPTION).color(p.text_faint).truncate());
     let total = total(n);
     let looped = s.playbar.looped;
     let loop_label = if looped { t("playbar.loop_on") } else { t("playbar.loop_off") };
@@ -1306,8 +1306,8 @@ static VOLUME_OFF: rune::Icon = rune::Icon {
 pub fn scene_now(
     s: &mut AppState,
     path: &str,
-    title: &str,
-    what: &str,
+    title: impl Into<Said>,
+    what: impl Into<Said>,
     source: Source,
     status: Status,
     pos_s: f32,
@@ -1329,7 +1329,16 @@ pub fn scene_now(
 }
 
 pub fn scene_live(s: &mut AppState, title: &str, pos_s: f32, len_s: f32, loaded: Option<f32>) {
-    scene_now(s, "/tmp/job1/chunk0.wav", title, &t("playbar.speak_live"), Source::Speak, Status::Playing, pos_s, len_s);
+    scene_now(
+        s,
+        "/tmp/job1/chunk0.wav",
+        title,
+        Said::key("playbar.speak_live"),
+        Source::Speak,
+        Status::Playing,
+        pos_s,
+        len_s,
+    );
     if let Some(n) = s.playbar.now.as_mut() {
         n.live = true;
         n.loaded = loaded;
@@ -1340,7 +1349,7 @@ const TAKE3: &str = "Welcome back. In a few seconds this paragraph will be read 
 
 fn scene_playing(s: &mut AppState) {
     super::speak::scene_done(s);
-    scene_now(s, "/tmp/out3.wav", TAKE3, &t("playbar.speak_result"), Source::Speak, Status::Playing, 5.2, 14.2);
+    scene_now(s, "/tmp/out3.wav", TAKE3, Said::key("playbar.speak_result"), Source::Speak, Status::Playing, 5.2, 14.2);
 }
 
 fn scene_paused(s: &mut AppState) {
@@ -1349,7 +1358,7 @@ fn scene_paused(s: &mut AppState) {
         s,
         "/tmp/out2.wav",
         "The quick brown fox jumps over the lazy dog.",
-        &t("playbar.speak_result"),
+        Said::key("playbar.speak_result"),
         Source::Speak,
         Status::Paused,
         1.6,
@@ -1401,7 +1410,16 @@ fn scene_record(s: &mut AppState) {
 
 fn scene_video(s: &mut AppState) {
     s.screen = Screen::Redub;
-    scene_now(s, "/tmp/dub.wav", "interview.mp4", &t("playbar.video"), Source::Redub, Status::Playing, 42.0, 185.0);
+    scene_now(
+        s,
+        "/tmp/dub.wav",
+        "interview.mp4",
+        Said::key("playbar.video"),
+        Source::Redub,
+        Status::Playing,
+        42.0,
+        185.0,
+    );
     if let Some(n) = s.playbar.now.as_mut() {
         n.video = Some("/tmp/interview.mp4".into());
     }
@@ -1462,8 +1480,8 @@ mod tests {
     fn track(pos_s: f32, len_s: f32, live: bool) -> Now {
         Now {
             path: PathBuf::from("a.wav"),
-            title: String::new(),
-            what: String::new(),
+            title: Said::default(),
+            what: Said::default(),
             source: Source::Speak,
             status: Status::Ended,
             pos_s,
@@ -1670,8 +1688,8 @@ mod tests {
         let mut s = AppState { screen: Screen::Redub, ..AppState::default() };
         let now = Now {
             path: "/tmp/dub.wav".into(),
-            title: String::new(),
-            what: String::new(),
+            title: Said::default(),
+            what: Said::default(),
             source: Source::Redub,
             status: Status::Playing,
             pos_s: 0.0,
@@ -1712,7 +1730,7 @@ mod tests {
         let n = s.playbar.now.as_ref().unwrap();
         assert!(!n.live && n.loaded.is_none());
         assert_eq!(
-            (n.path.as_path(), n.title.as_str(), n.what.as_str()),
+            (n.path.as_path(), n.title.get().as_str(), n.what.get().as_str()),
             (Path::new("/tmp/take.wav"), "Hello there", "Speak · result")
         );
         assert_eq!(total(n), "0:14");

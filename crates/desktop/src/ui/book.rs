@@ -13,7 +13,7 @@ use crate::engine::protocol::{
     self, BookCast, BookCastProgress, BookChapterDone, BookChapterIn, BookChapterRow, BookDone, BookParams,
     BookProgress, BookStarted, BookSummary, CastMode, CastVoices, TextImport,
 };
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
 use rune::{Align, El, GrowthSpec, ScrollSpec, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
@@ -1006,10 +1006,10 @@ fn take_playing(s: &AppState, path: &Path) -> bool {
 fn play_take(s: &mut AppState, role: Role) {
     let Some(path) = role_audio(s, role) else { return };
     let name = match role_voice(s, role) {
-        Some(v) if sample(s, role).is_none() => v.name.clone(),
-        _ => tf("book.play_new_voice", &[("role", &role.lower())]),
+        Some(v) if sample(s, role).is_none() => Said::plain(v.name.clone()),
+        _ => Said::new(move || tf("book.play_new_voice", &[("role", &role.lower())])),
     };
-    let what = tf("book.play_role", &[("role", &role.lower())]);
+    let what = Said::new(move || tf("book.play_role", &[("role", &role.lower())]));
     if let Err(e) = playbar::toggle(s, &path, name, what, playbar::Source::Speak) {
         shell::toast(s, Tone::Danger, e);
     }
@@ -1627,8 +1627,8 @@ fn play_chapter(s: &mut AppState, index: u32) {
     }
 }
 
-fn chapter_caption(index: u32) -> String {
-    tf("book.play_chapter", &[("number", &(index + 1))])
+fn chapter_caption(index: u32) -> Said {
+    Said::new(move || tf("book.play_chapter", &[("number", &(index + 1))]))
 }
 
 /// The player holds the chapter `index` put in it last.
@@ -1636,7 +1636,7 @@ fn chapter_loaded(s: &AppState, now: &playbar::Now, index: u32) -> bool {
     s.book.played.as_ref().is_some_and(|(_, i, path)| *i == index && now.path == *path)
 }
 
-fn toggle_play(s: &mut AppState, path: &Path, title: String, index: u32) {
+fn toggle_play(s: &mut AppState, path: &Path, title: impl Into<Said>, index: u32) {
     if let Err(e) = playbar::toggle(s, path, title, chapter_caption(index), playbar::Source::Speak) {
         shell::toast(s, Tone::Danger, e);
         return;
@@ -3690,7 +3690,7 @@ pub fn scene_finished(s: &mut AppState) {
         s,
         "/tmp/books/02.wav",
         CHAPTERS[1].0,
-        &chapter_caption(1),
+        chapter_caption(1),
         playbar::Source::Speak,
         playbar::Status::Playing,
         312.0,
@@ -3861,7 +3861,7 @@ mod play_next_tests {
             &mut s,
             "/tmp/c.wav",
             "Chapter",
-            &chapter_caption(index),
+            chapter_caption(index),
             playbar::Source::Speak,
             playbar::Status::Ended,
             60.0,

@@ -12,7 +12,7 @@ use super::theme::{self, Palette, motion, ty};
 use super::trash;
 use crate::engine::EngineMsg;
 use crate::engine::protocol::{self, EngineError, EngineEvent, NativeVoice, Quality, TtsChunk, TtsStarted};
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
 use rune::{Align, Color, Cx, El, Key, KeyEvent, ScrollSpec, Side, TextEdit, Tx, col, el, row, text};
 use serde_json::{Value, json};
@@ -411,7 +411,7 @@ pub(crate) fn toggle_take(s: &mut AppState, id: u64) {
     }
     let Some(take) = s.speak.takes.iter().find(|t| t.id == id) else { return };
     let (path, title) = (take.play.clone(), one_line(&take.text));
-    if let Err(e) = playbar::toggle(s, &path, title, t("speak.playbar_result"), playbar::Source::Speak) {
+    if let Err(e) = playbar::toggle(s, &path, title, Said::key("speak.playbar_result"), playbar::Source::Speak) {
         shell::toast(s, Tone::Danger, e);
     }
 }
@@ -1935,8 +1935,8 @@ pub fn scene_trash_confirm(s: &mut AppState) {
     playbar::scene_now(
         s,
         &path,
-        &title,
-        &t("speak.playbar_result"),
+        title,
+        Said::key("speak.playbar_result"),
         playbar::Source::Speak,
         playbar::Status::Playing,
         4.0,
@@ -1996,7 +1996,7 @@ pub fn scene_engine_starting(s: &mut AppState) {
 pub fn scene_engine_stopped(s: &mut AppState) {
     s.screen = Screen::Speak;
     s.speak.text = TextEdit::new("Hello there.");
-    s.shell.set_engine(EngineStatus::Stopped { code: Some(1), detail: String::new() });
+    s.shell.set_engine(EngineStatus::Stopped { code: Some(1), detail: Said::default() });
 }
 
 pub fn scene_error(s: &mut AppState) {

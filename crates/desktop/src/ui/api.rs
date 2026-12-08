@@ -100,7 +100,7 @@ pub struct ApiState {
     pub status: Status,
     applied: Option<Want>,
     pub port: TextEdit,
-    pub port_error: Option<String>,
+    pub port_error: Option<crate::i18n::Said>,
     pub token: Option<(String, TokenSource)>,
     pub token_error: Option<String>,
     pub token_shown: bool,
@@ -150,7 +150,9 @@ pub fn detach(s: &mut AppState) -> Option<Arc<EngineClient>> {
 /// Why the API cannot run now.
 pub fn blocked(s: &AppState) -> Option<&'static str> {
     match &s.shell.engine {
-        EngineStatus::Stopped { detail, .. } if detail.contains("another Mimvox engine") => Some(OTHER_ENGINE),
+        EngineStatus::Stopped { detail, .. } if *detail == crate::i18n::Said::key("engine.other_app") => {
+            Some(OTHER_ENGINE)
+        }
         _ => None,
     }
 }
@@ -338,10 +340,10 @@ pub fn set_require_token(s: &mut AppState, on: bool) {
     }
 }
 
-pub fn parse_port(text: &str) -> Result<u16, String> {
+pub fn parse_port(text: &str) -> Result<u16, crate::i18n::Said> {
     match text.trim().parse::<u16>() {
         Ok(p) if p > 0 => Ok(p),
-        _ => Err(i18n::t("api.bad_port")),
+        _ => Err(crate::i18n::Said::key("api.bad_port")),
     }
 }
 

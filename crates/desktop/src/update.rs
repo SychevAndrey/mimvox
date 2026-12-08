@@ -83,6 +83,8 @@ fn config_at(endpoint: &str, relaunch: bool) -> Config {
 pub struct Found {
     pub version: String,
     pub notes: Option<String>,
+    /// The notes as the release has them, before [`in_app_language`].
+    english: Option<String>,
     /// `None` only in a headless scene ([`Found::preview`]).
     update: Option<Update>,
 }
@@ -90,7 +92,8 @@ pub struct Found {
 impl Found {
     /// Shows like a real one but cannot be downloaded.
     pub fn preview(version: &str, notes: Option<&str>) -> Self {
-        Found { version: version.to_owned(), notes: notes.map(str::to_owned), update: None }
+        let notes = notes.map(str::to_owned);
+        Found { version: version.to_owned(), english: notes.clone(), notes, update: None }
     }
 }
 
@@ -112,6 +115,29 @@ pub struct Release {
     /// `2026-11-14`, empty when unknown.
     pub date: String,
     pub notes: String,
+    english: String,
+}
+
+impl Release {
+    pub fn new(version: impl Into<String>, date: impl Into<String>, notes: impl Into<String>) -> Self {
+        let notes = notes.into();
+        Release { version: version.into(), date: date.into(), english: notes.clone(), notes }
+    }
+}
+
+/// Blocking: the notes again, in the app's language now.
+pub fn in_language(mut list: Vec<Release>, found: Option<Found>) -> (Vec<Release>, Option<Found>) {
+    for r in &mut list {
+        r.notes = r.english.clone();
+    }
+    in_app_language(list.iter_mut().map(|r| (r.version.as_str(), &mut r.notes)));
+    let found = found.map(|mut f| {
+        let mut notes = f.english.clone().unwrap_or_default();
+        in_app_language([(f.version.as_str(), &mut notes)]);
+        f.notes = Some(notes).filter(|n| !n.is_empty());
+        f
+    });
+    (list, found)
 }
 
 #[derive(serde::Deserialize)]
@@ -238,9 +264,15 @@ fn in_app_language<'a>(notes: impl IntoIterator<Item = (&'a str, &'a mut String)
 }
 
 fn found(update: Update) -> Found {
-    let mut notes = update.body.clone().unwrap_or_default();
+    let english = update.body.clone().unwrap_or_default();
+    let mut notes = english.clone();
     in_app_language([(update.version.as_str(), &mut notes)]);
-    Found { version: update.version.clone(), notes: Some(notes).filter(|n| !n.is_empty()), update: Some(update) }
+    Found {
+        version: update.version.clone(),
+        notes: Some(notes).filter(|n| !n.is_empty()),
+        english: Some(english).filter(|n| !n.is_empty()),
+        update: Some(update),
+    }
 }
 
 fn listed(list: Vec<ApiRelease>) -> Vec<Release> {
@@ -252,7 +284,7 @@ fn listed(list: Vec<ApiRelease>) -> Vec<Release> {
             let v =
                 Version::parse(r.tag_name.trim_start_matches('v')).ok().filter(|v| *v >= oldest && v.pre.is_empty())?;
             let date = r.published_at.as_deref().and_then(|d| d.get(..10)).unwrap_or_default().to_owned();
-            Some((v.clone(), Release { version: v.to_string(), date, notes: r.body.unwrap_or_default() }))
+            Some((v.clone(), Release::new(v.to_string(), date, r.body.unwrap_or_default())))
         })
         .collect();
     out.sort_by(|a, b| b.0.cmp(&a.0));

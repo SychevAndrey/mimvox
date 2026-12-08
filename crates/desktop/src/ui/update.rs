@@ -3,7 +3,7 @@ use super::events;
 use super::shell::EngineStatus;
 use super::theme::{Palette, radius, ty};
 use super::voices::kit;
-use crate::i18n::{t, tf};
+use crate::i18n::{self, Said, t, tf};
 use crate::state::AppState;
 use crate::update::{self, Failure, Found, Kind, Release};
 use rune::{Color, Cycle, El, ScrollSpec, Tx, col, el, row, text};
@@ -24,7 +24,7 @@ pub struct UpdateState {
     selected: Option<String>,
     list: List,
     checking: bool,
-    checked: Option<(Tone, String)>,
+    checked: Option<(Tone, Said)>,
     /// Scenes: an installed copy's dialog from a development build.
     kind: Option<Kind>,
 }
@@ -189,6 +189,38 @@ fn load_list(s: &mut AppState) {
     });
 }
 
+/// The notes were translated when they came; after a language switch they are translated again.
+pub fn language_changed(s: &mut AppState) {
+    if s.shell.scripted() || cfg!(test) {
+        return;
+    }
+    let list = match &s.update.list {
+        List::Loaded(list) => list.clone(),
+        _ => Vec::new(),
+    };
+    let found = s.update.found.clone();
+    if list.is_empty() && found.is_none() {
+        return;
+    }
+    let lang = i18n::lang();
+    std::thread::spawn(move || {
+        let (list, found) = update::in_language(list, found);
+        events::post(move |s| {
+            if i18n::lang() != lang {
+                return;
+            }
+            if matches!(s.update.list, List::Loaded(_)) && !list.is_empty() {
+                s.update.list = List::Loaded(list);
+            }
+            if let (Some(f), Some(x)) = (found, s.update.found.as_mut())
+                && x.version == f.version
+            {
+                x.notes = f.notes;
+            }
+        });
+    });
+}
+
 /// Asks for the newest release whatever was skipped.
 fn check_now(s: &mut AppState) {
     if s.update.checking || s.shell.scripted() {
@@ -206,17 +238,20 @@ fn check_now(s: &mut AppState) {
             match result {
                 Ok(Some(found)) => {
                     let v = found.version.clone();
-                    s.update.checked = Some((Tone::Accent, tf("update.available_check", &[("version", &v)])));
+                    let version = v.clone();
+                    let line = Said::new(move || tf("update.available_check", &[("version", &version)]));
+                    s.update.checked = Some((Tone::Accent, line));
                     s.update.selected = Some(v);
                     offer(s, found);
                 }
                 Ok(None) => {
-                    let newest = tf("update.newest", &[("version", &env!("CARGO_PKG_VERSION"))]);
+                    let newest = Said::new(|| tf("update.newest", &[("version", &env!("CARGO_PKG_VERSION"))]));
                     s.update.checked = Some((Tone::Success, newest));
                 }
                 Err(e) => {
                     let why = plain(e);
-                    s.update.checked = Some((Tone::Danger, tf("update.check_failed", &[("why", &why)])));
+                    let line = Said::new(move || tf("update.check_failed", &[("why", &why)]));
+                    s.update.checked = Some((Tone::Danger, line));
                 }
             }
         });
@@ -629,7 +664,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .on_press(|_: &mut AppState| {})
         .child(head);
     if let Some((tone, msg)) = &s.update.checked {
-        card = card.child(kit::notice(&p, *tone, msg));
+        card = card.child(kit::notice(&p, *tone, &msg.get()));
     }
     let chosen = selected(s);
     card = card.child(
@@ -914,9 +949,9 @@ fn demo(s: &mut AppState, newer: bool) {
     let current = env!("CARGO_PKG_VERSION");
     let mut list = Vec::new();
     if newer {
-        list.push(Release { version: "0.10.2".into(), date: "2026-12-09".into(), notes: "\n* **Updates window:** every version with its notes; install any of them, older ones too.\n* **Check for updates** whenever you like, from the version in the header.\n".into() });
+        list.push(Release::new("0.10.2", "2026-12-09", "\n* **Updates window:** every version with its notes; install any of them, older ones too.\n* **Check for updates** whenever you like, from the version in the header.\n"));
     }
-    list.push(Release { version: current.into(), date: "2026-12-08".into(), notes: NOTES_0101.into() });
+    list.push(Release::new(current, "2026-12-08", NOTES_0101));
     for (version, date, notes) in [
         ("0.10.0", "2026-12-07", NOTES_0100),
         ("0.9.4", "2026-12-06", NOTES_094),
@@ -940,7 +975,7 @@ fn demo(s: &mut AppState, newer: bool) {
         ("0.2.0", "2026-11-13", NOTES_020),
     ] {
         if version != current {
-            list.push(Release { version: version.into(), date: date.into(), notes: notes.into() });
+            list.push(Release::new(version, date, notes));
         }
     }
     s.update.list = List::Loaded(list);
@@ -957,7 +992,7 @@ pub fn scene_newer(s: &mut AppState) {
     demo(s, true);
     s.update.found = Some(Found::preview("0.9.5", Some("\n* **Updates window:** every version with its notes.\n")));
     s.update.selected = Some("0.9.5".into());
-    s.update.checked = Some((Tone::Accent, tf("update.available_check", &[("version", &"0.9.5")])));
+    s.update.checked = Some((Tone::Accent, Said::new(|| tf("update.available_check", &[("version", &"0.9.5")]))));
 }
 
 pub fn scene_dev(s: &mut AppState) {

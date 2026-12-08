@@ -67,6 +67,7 @@ fn misfits(scene: &str, apply: fn(&mut AppState), size: (f32, f32)) -> Vec<Strin
 
 #[test]
 fn every_text_fits_its_box_in_every_language() {
+    let _heavy = super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
     let mut all = Vec::new();
     for lang in Lang::ALL {
         i18n::set_for_thread(lang);

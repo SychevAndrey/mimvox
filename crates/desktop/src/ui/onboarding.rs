@@ -283,7 +283,7 @@ pub fn runtime_banner(s: &AppState, p: Palette) -> Option<El> {
     } else if missing.is_some() {
         (t("onboarding.missing_title"), t("onboarding.missing_parts"))
     } else if let setuprun::Phase::Error(e) = &s.setup.phase {
-        (t("onboarding.update_stopped"), e.clone())
+        (t("onboarding.update_stopped"), e.get())
     } else if s.setup.phase == setuprun::Phase::Stopped {
         (t("onboarding.update_stopped"), t("setup.stopped"))
     } else if let setuprun::Phase::Finished(false) = &s.setup.phase {
@@ -561,7 +561,7 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
             card = card.child(super::setuprun::panel(s, *p));
         }
         match &run.phase {
-            super::setuprun::Phase::Error(e) => card = card.child(kit::notice(p, Tone::Danger, e)),
+            super::setuprun::Phase::Error(e) => card = card.child(kit::notice(p, Tone::Danger, &e.get())),
             super::setuprun::Phase::Stopped => card = card.child(kit::notice(p, Tone::Neutral, &t("setup.stopped"))),
             super::setuprun::Phase::Finished(true) if !run.missing.is_empty() => {}
             super::setuprun::Phase::Finished(true) => {
@@ -728,7 +728,7 @@ fn scene_cpu_warning(s: &mut AppState) {
 fn scene_engine_stopped(s: &mut AppState) {
     scene_ready_gpu(s);
     s.onboarding.device = None;
-    s.shell.set_engine(ShellEngine::Stopped { code: Some(1), detail: t("engine.no_start") });
+    s.shell.set_engine(ShellEngine::Stopped { code: Some(1), detail: crate::i18n::Said::key("engine.no_start") });
 }
 
 pub fn scenes() -> &'static [super::Scene] {

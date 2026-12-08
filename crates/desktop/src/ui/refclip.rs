@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::audio::{CaptureEvent, Recorder};
 use crate::engine::EngineMsg;
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{Button, Tone, accent_glass, glass_card, icon_el, icons, level_meter};
 use crate::ui::lang;
@@ -187,22 +187,25 @@ pub(super) fn previewing(s: &AppState, path: &str) -> bool {
     playbar::playing(s, Path::new(path))
 }
 
-fn preview_title(s: &AppState, path: &str) -> String {
+fn preview_title(s: &AppState, path: &str) -> Said {
     if let Some(c) = s.voices.refclip.candidates.iter().find(|c| c.preview_path == path) {
-        return where_line(c);
+        let c = c.clone();
+        return Said::new(move || where_line(&c));
     }
     if let Some(code) = Path::new(path).file_stem().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("reference_"))
     {
-        return tf("refclip.lang_reference", &[("lang", &lang::label(code))]);
+        let code = code.to_owned();
+        return Said::new(move || tf("refclip.lang_reference", &[("lang", &lang::label(&code))]));
     }
-    t("refclip.title")
+    Said::key("refclip.title")
 }
 
 fn toggle_play(s: &mut AppState, path: &str) {
     let title = preview_title(s, path);
-    let what = shell::active_voice(s)
-        .map(|v| tf("refclip.player_voice", &[("voice", &v.name)]))
-        .unwrap_or_else(|| t("refclip.player_voices"));
+    let what = match shell::active_voice(s).map(|v| v.name.clone()) {
+        Some(voice) => Said::new(move || tf("refclip.player_voice", &[("voice", &voice)])),
+        None => Said::key("refclip.player_voices"),
+    };
     if let Err(e) = playbar::toggle(s, Path::new(path), title, what, playbar::Source::Voices) {
         shell::toast(s, Tone::Danger, e);
     }

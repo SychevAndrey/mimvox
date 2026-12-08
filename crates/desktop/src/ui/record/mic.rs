@@ -37,7 +37,7 @@ pub struct MicState {
     pub loaded: bool,
     listing: bool,
     pub open: bool,
-    pub warning: Option<String>,
+    pub warning: Option<crate::i18n::Said>,
     /// The saved device that was not found (restored when it shows up again).
     missing: Option<String>,
     pub settings_read: bool,
@@ -85,7 +85,9 @@ impl RecordState {
         let known = |devices: &[String], name: &str| devices.iter().any(|d| d.trim().eq_ignore_ascii_case(name.trim()));
         if let Some(cur) = self.input_device.clone() {
             if !known(&self.mic.devices, &cur) {
-                self.mic.warning = Some(tf("record.mic_missing", &[("device", &cur)]));
+                let device = cur.clone();
+                self.mic.warning =
+                    Some(crate::i18n::Said::new(move || tf("record.mic_missing", &[("device", &device)])));
                 self.mic.missing = Some(cur);
                 self.input_device = None;
                 if self.mic.open {
@@ -277,7 +279,7 @@ pub fn chip(r: &RecordState, p: Pal) -> El {
         .child(icon_el(&icons::CHEVRON_DOWN, 12.0, p.text_dim));
     let mut out = col().items_end().gap(6.0).child(pill);
     if let Some(w) = &r.mic.warning {
-        out = out.child(text(w.clone()).font(ty::CAPTION).color(p.warn).max_w(260.0).max_lines(2));
+        out = out.child(text(w.get()).font(ty::CAPTION).color(p.warn).max_w(260.0).max_lines(2));
     }
     out
 }

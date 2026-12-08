@@ -3,7 +3,7 @@
 use super::components::{Tone, icon_el, icons, progress_bar, status_dot};
 use super::events;
 use super::theme::{Palette, ty};
-use crate::i18n::{t, tf};
+use crate::i18n::{Said, t, tf};
 use crate::state::AppState;
 use rune::{El, col, el, row, text};
 use serde_json::Value;
@@ -48,16 +48,16 @@ pub enum Phase {
     Running,
     /// True when every step worked.
     Finished(bool),
-    Error(String),
+    Error(Said),
     /// Cancel was pressed.
     Stopped,
 }
 
 /// What the app says when setup ended without its final report; the log keeps the details.
-pub fn stopped_message(kind: Option<&str>) -> String {
-    match kind {
-        Some(kind) => tf("setup.stopped_because", &[("reason", &plain_reason(kind))]),
-        None => t("setup.stopped_early"),
+pub fn stopped_message(kind: Option<&str>) -> Said {
+    match kind.map(str::to_owned) {
+        Some(kind) => Said::new(move || tf("setup.stopped_because", &[("reason", &plain_reason(&kind))])),
+        None => Said::key("setup.stopped_early"),
     }
 }
 
@@ -365,7 +365,8 @@ fn start_with(s: &mut AppState, args: Vec<OsString>, adding: Option<String>, dat
     // Setup may update the engine's environment, and Windows refuses to replace files a running engine holds open.
     if let Some(old) = super::api::detach(s) {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.shutdown()));
-        s.shell.engine = super::shell::EngineStatus::Stopped { code: None, detail: t("setup.engine_paused") };
+        s.shell.engine =
+            super::shell::EngineStatus::Stopped { code: None, detail: crate::i18n::Said::key("setup.engine_paused") };
     }
     let left_out = std::mem::take(&mut s.setup.left_out);
     let missing = std::mem::take(&mut s.setup.missing);
@@ -395,7 +396,7 @@ fn start_with(s: &mut AppState, args: Vec<OsString>, adding: Option<String>, dat
         Ok(c) => c,
         Err(e) => {
             s.setup.log.push_back(e);
-            s.setup.phase = Phase::Error(t("setup.could_not_start"));
+            s.setup.phase = Phase::Error(Said::key("setup.could_not_start"));
             return;
         }
     };

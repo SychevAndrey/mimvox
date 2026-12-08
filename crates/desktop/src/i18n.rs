@@ -255,6 +255,72 @@ pub fn tn(key: &str, n: u64, args: &[(&str, &dyn Display)]) -> String {
     fill(text.replace("{n}", &n.to_string()), args)
 }
 
+/// A text made again each time it is drawn, so a language switch reaches it too.
+#[derive(Clone)]
+pub struct Said(Arc<dyn Fn() -> String + Send + Sync>);
+
+impl Said {
+    pub fn new(make: impl Fn() -> String + Send + Sync + 'static) -> Self {
+        Self(Arc::new(make))
+    }
+
+    pub fn key(key: &'static str) -> Self {
+        Self::new(move || t(key))
+    }
+
+    /// A name or a text from outside the app: the same in every language.
+    pub fn plain(text: impl Into<String>) -> Self {
+        let text: Arc<str> = text.into().into();
+        Self::new(move || text.to_string())
+    }
+
+    pub fn get(&self) -> String {
+        (self.0)()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.get().is_empty()
+    }
+}
+
+impl From<String> for Said {
+    fn from(text: String) -> Self {
+        Self::plain(text)
+    }
+}
+
+impl From<&str> for Said {
+    fn from(text: &str) -> Self {
+        Self::plain(text)
+    }
+}
+
+impl Default for Said {
+    fn default() -> Self {
+        Self::plain("")
+    }
+}
+
+impl std::fmt::Debug for Said {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.get())
+    }
+}
+
+impl PartialEq for Said {
+    fn eq(&self, other: &Self) -> bool {
+        self.get() == other.get()
+    }
+}
+
+impl Eq for Said {}
+
+impl Display for Said {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.get())
+    }
+}
+
 fn fill(mut text: String, args: &[(&str, &dyn Display)]) -> String {
     for (name, value) in args {
         text = text.replace(&format!("{{{name}}}"), &value.to_string());
@@ -383,7 +449,7 @@ mod tests {
         walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut sources);
         let mut keys = Vec::new();
         for source in &sources {
-            for (call, plural) in [("t(", false), ("tf(", false), ("tn(", true)] {
+            for (call, plural) in [("t(", false), ("tf(", false), ("tn(", true), ("Said::key(", false)] {
                 for (at, _) in source.match_indices(call) {
                     let before = source[..at].chars().next_back();
                     if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {

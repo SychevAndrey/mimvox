@@ -527,6 +527,7 @@ mod tests {
 
     #[test]
     fn the_knob_moves_on_while_the_ui_thread_is_busy() {
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
         let class: Vec<u16> = "MimvoxSeekStripTest\0".encode_utf16().collect();
         // SAFETY: a hidden window of this test, made and destroyed on this thread.
         let parent = unsafe {

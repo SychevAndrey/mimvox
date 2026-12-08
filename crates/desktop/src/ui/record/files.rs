@@ -76,7 +76,7 @@ pub fn card(r: &RecordState, p: Pal) -> El {
                     .child(txt(what, 13.5, 500.0, p.text).wrap().grow(1.0)),
             );
             for n in notes {
-                done = done.child(txt(n.clone(), 12.5, 400.0, p.text_dim).wrap());
+                done = done.child(txt(n.get(), 12.5, 400.0, p.text_dim).wrap());
             }
             done = done.child(
                 row()

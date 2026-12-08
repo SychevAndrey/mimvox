@@ -269,7 +269,7 @@ fn take_banner(r: &RecordState, p: Pal, take: &Take) -> El {
     if let Some((msg, tone)) = &r.notice
         && (r.recording() || take.status == TakeStatus::Empty || *tone == Tone::Danger)
     {
-        return txt(msg.clone(), 14.0, 600.0, tone.color(p)).wrap();
+        return txt(msg.get(), 14.0, 600.0, tone.color(p)).wrap();
     }
     let mut c = col().w_full().gap(6.0);
     match take.status {
@@ -351,7 +351,7 @@ fn take_banner(r: &RecordState, p: Pal, take: &Take) -> El {
                 c = c.child(txt(format!("- {i}"), 13.5, 450.0, p.text_dim).wrap());
             }
             if let Some((msg, _)) = &r.notice {
-                c = c.child(txt(msg.clone(), 13.5, 600.0, p.ok));
+                c = c.child(txt(msg.get(), 13.5, 600.0, p.ok));
             }
         }
     }

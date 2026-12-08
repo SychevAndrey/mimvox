@@ -14,7 +14,7 @@ use super::theme::{Palette, motion, radius, ty};
 use super::voices::kit;
 use crate::engine::EngineMsg;
 use crate::engine::protocol::SpeechModel;
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::AppState;
 
 /// OmniVoice's own terms (omnivoice/utils/voice_design.py): it refuses any other word.
@@ -462,7 +462,8 @@ fn playing(s: &AppState, t: &Take) -> bool {
 
 fn play(s: &mut AppState, id: &str) {
     let Some(clip) = take(s, id) else { return };
-    let what = tf("design.play_source", &[("lang", &lang::name(&clip.language))]);
+    let code = clip.language.clone();
+    let what = Said::new(move || tf("design.play_source", &[("lang", &lang::name(&code))]));
     let name = title(s, &clip);
     if let Err(e) = playbar::toggle(s, &clip.path, name, what, playbar::Source::Design) {
         s.design.error = Some(e);

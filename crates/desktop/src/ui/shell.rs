@@ -7,7 +7,7 @@ use super::theme::{self, Palette, motion, radius, ty};
 use crate::audio::Player;
 use crate::engine::protocol::PausedTraining;
 use crate::engine::{EngineClient, EngineConfig, EngineMsg};
-use crate::i18n::{self, Lang, t, tf};
+use crate::i18n::{self, Lang, Said, t, tf};
 use crate::state::{AppState, Screen};
 use rune::{Align, ChromeInsets, Color, Cx, El, ScrollSpec, Side, Tx, col, el, row, text};
 use serde_json::{Value, json};
@@ -31,7 +31,7 @@ pub enum EngineStatus {
     },
     Stopped {
         code: Option<i32>,
-        detail: String,
+        detail: Said,
     },
     Unavailable {
         reason: String,
@@ -281,7 +281,7 @@ pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
         Ok(id) => Some(id),
         Err(_) => {
             s.engine = None;
-            s.shell.engine = EngineStatus::Stopped { code: None, detail: t("engine.connection_broke") };
+            s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key("engine.connection_broke") };
             None
         }
     }
@@ -303,8 +303,9 @@ pub fn send_language(s: &mut AppState) {
 
 /// After a switch the engine answers in the new language; texts it sent before are asked again, and error lines
 /// written in the old language go.
-fn language_changed(s: &mut AppState) {
+pub(super) fn language_changed(s: &mut AppState) {
     send_language(s);
+    super::update::language_changed(s);
     s.record.presets_stale = true;
     s.record.analyze_error = None;
     s.voices.error = None;
@@ -372,10 +373,9 @@ pub fn restart_engine(s: &mut AppState) {
     match guard(|| EngineClient::spawn(&cfg, sink)) {
         Ok(Ok(c)) => super::api::attach(s, c),
         Ok(Err(e)) => {
-            let detail =
-                if format!("{e:#}").contains("already running") { t("engine.other_app") } else { t("engine.no_start") };
-            s.shell.engine =
-                EngineStatus::Stopped { code: None, detail: super::errors::logged(&detail, format!("{e:#}")) };
+            let key = if format!("{e:#}").contains("already running") { "engine.other_app" } else { "engine.no_start" };
+            super::errors::logged(&t(key), format!("{e:#}"));
+            s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key(key) };
         }
         Err(_) => s.shell.engine = EngineStatus::Unavailable { reason: t("engine.no_client") },
     }
@@ -610,7 +610,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 "mimvox: the engine stopped ({code:?}): {}",
                 tail.into_iter().rev().collect::<Vec<_>>().join(" | ")
             );
-            s.shell.engine = EngineStatus::Stopped { code: *code, detail: String::new() };
+            s.shell.engine = EngineStatus::Stopped { code: *code, detail: Said::default() };
             toast(s, Tone::Danger, t("engine.stopped_title"));
         }
         _ => {}

@@ -147,8 +147,10 @@ pub fn scene_files_ask(s: &mut AppState) {
 
 pub fn scene_files_working(s: &mut AppState) {
     base(s);
-    s.record.files.stage =
-        super::FilesStage::Working { voice: "Interview part 1".into(), note: tn("record.files_checking", 2, &[]) };
+    s.record.files.stage = super::FilesStage::Working {
+        voice: "Interview part 1".into(),
+        note: Said::new(|| tn("record.files_checking", 2, &[])),
+    };
 }
 
 pub fn scene_files_done(s: &mut AppState) {
@@ -158,8 +160,8 @@ pub fn scene_files_done(s: &mut AppState) {
         minutes: 4.6,
         level: Level::Trainable,
         notes: vec![
-            tf("record.files_left_out", &[("files", &"intro.mp4 (no clear speech)")]),
-            tn("record.files_music_removed", 1, &[]),
+            Said::new(|| tf("record.files_left_out", &[("files", &"intro.mp4 (no clear speech)")])),
+            Said::new(|| tn("record.files_music_removed", 1, &[])),
         ],
     };
 }
@@ -354,7 +356,8 @@ pub fn scene_notice_saved(s: &mut AppState) {
     s.record.active = None;
     s.record.current = 2;
     s.record.takes[1] = saved(64.0, Verdict::Ok, &[]);
-    s.record.notice = Some((tf("record.part_saved", &[("part", &2), ("duration", &"1:04")]), Tone::Success));
+    s.record.notice =
+        Some((Said::new(|| tf("record.part_saved", &[("part", &2), ("duration", &"1:04")])), Tone::Success));
 }
 
 fn mic_devices(s: &mut AppState) {
@@ -384,7 +387,7 @@ pub fn scene_mic_open(s: &mut AppState) {
 pub fn scene_mic_warning(s: &mut AppState) {
     standard(s);
     mic_devices(s);
-    s.record.mic.warning = Some(tf("record.mic_missing", &[("device", &"USB Podcast Mic")]));
+    s.record.mic.warning = Some(Said::new(|| tf("record.mic_missing", &[("device", &"USB Podcast Mic")])));
 }
 
 pub fn scene_import_drop(s: &mut AppState) {

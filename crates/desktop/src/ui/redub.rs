@@ -16,7 +16,7 @@ use crate::engine::protocol::{
     self, EngineError, EngineEvent, JobStarted, RedubDone, RedubDubParams, RedubMode, RedubOutput, RedubProbe,
     RedubReview, RedubSegmentIn, RedubTiming, RedubTranscript, SubtitlePosition, TextLanguage, VideoImage,
 };
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
 use rune::{Cx, El, ScrollSpec, TextEdit, col, edit_access, el, row, text, text_input};
 use serde_json::json;
@@ -1411,11 +1411,11 @@ pub(crate) fn play_result(s: &mut AppState, id: u64) {
     let Some(r) = s.redub.history.iter().find(|r| r.id == id) else { return };
     let (path, name) = (r.play.clone(), r.name.clone());
     let video = r.video.clone();
-    toggle_play(s, &path, name, &t("redub.what_result"), video);
+    toggle_play(s, &path, name, Said::key("redub.what_result"), video);
 }
 
 /// `video`: the video the sound belongs to, whose picture can show over the player.
-fn toggle_play(s: &mut AppState, path: &Path, title: String, what: &str, video: Option<PathBuf>) {
+fn toggle_play(s: &mut AppState, path: &Path, title: String, what: Said, video: Option<PathBuf>) {
     match playbar::toggle(s, path, title, what, playbar::Source::Redub) {
         Ok(()) => playbar::set_video(s, path, video),
         Err(e) => shell::toast(s, Tone::Danger, e),
@@ -1928,7 +1928,7 @@ fn file_card(s: &AppState, p: Palette, f: &Source, over: bool) -> El {
                 .focusable(true)
                 .motion(motion::UI)
                 .on_press(move |s: &mut AppState| {
-                    toggle_play(s, &path, name.clone(), &t("redub.what_original"), video.clone())
+                    toggle_play(s, &path, name.clone(), Said::key("redub.what_original"), video.clone())
                 })
                 .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 16.0, p.on_accent));
             accent_glass(p, b)
@@ -2671,10 +2671,10 @@ fn ab_buttons(s: &AppState, p: Palette, r: &Redub, tag: &str) -> El {
         if lead && !on {
             b = b.primary();
         }
-        let (name, what) = (r.name.clone(), if lead { t("redub.what_result") } else { t("redub.what_original") });
+        let (name, what) = (r.name.clone(), Said::key(if lead { "redub.what_result" } else { "redub.what_original" }));
         match path {
             Some(_) if lead => b.on_press(move |s| play_result(s, id)).build(p),
-            Some(path) => b.on_press(move |s| toggle_play(s, &path, name.clone(), &what, None)).build(p),
+            Some(path) => b.on_press(move |s| toggle_play(s, &path, name.clone(), what.clone(), None)).build(p),
             None => b.disabled(true).build(p),
         }
     };

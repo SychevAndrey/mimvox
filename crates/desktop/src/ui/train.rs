@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::engine::EngineMsg;
 use crate::engine::protocol::PausedTraining;
-use crate::i18n::{t, tf, tn};
+use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{Tone, icon_el, icons};
 use crate::ui::theme::{self, Palette, radius, ty};
@@ -114,10 +114,10 @@ pub struct TrainState {
     pub resuming: bool,
     pub confirm_discard: bool,
     pub close: CloseDialog,
-    pub close_note: Option<String>,
+    pub close_note: Option<Said>,
     /// Carried out when the event settles: the shell owns the `Tx` that can quit.
     pub(crate) quit_requested: bool,
-    pub note: Option<String>,
+    pub note: Option<Said>,
     pending: HashMap<u64, Tag>,
     last_screen: Option<Screen>,
     last_voice: Option<String>,
@@ -367,7 +367,7 @@ fn cancel(s: &mut AppState) {
     s.train.confirm_cancel = false;
     if let Some(job) = s.train.job.clone() {
         send(s, Tag::Cancel, "train.cancel", json!({ "job": job }));
-        s.train.note = Some(t("train.cancelling"));
+        s.train.note = Some(Said::key("train.cancelling"));
     } else {
         s.train.phase = Phase::Idle;
         s.train.started = None;
@@ -436,19 +436,19 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     s.train.pausing = false;
                     if s.train.close == CloseDialog::Pausing {
                         s.train.close = CloseDialog::Ask;
-                        s.train.close_note = Some(errors::say_or(e, &t("train.pause_failed")));
+                        s.train.close_note = Some(errors::say_or(e, &t("train.pause_failed")).into());
                     } else {
-                        s.train.note = Some(errors::say_or(e, &t("train.pause_failed")));
+                        s.train.note = Some(errors::say_or(e, &t("train.pause_failed")).into());
                     }
                 }
                 (Tag::Discard, Ok(_)) => {
-                    s.train.note = Some(t("train.discarded"));
+                    s.train.note = Some(Said::key("train.discarded"));
                     shell::refresh_voices(s);
                     refresh_summary(s);
                 }
-                (Tag::Discard, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.discard_failed"))),
+                (Tag::Discard, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.discard_failed")).into()),
                 (Tag::Cancel, Ok(_)) => {}
-                (Tag::Cancel, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.cancel_failed"))),
+                (Tag::Cancel, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.cancel_failed")).into()),
             }
         }
         EngineMsg::Event(ev) if ev.event.starts_with("train.") => {
@@ -506,7 +506,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     let epoch = ev.data.get("epoch").and_then(Value::as_u64).unwrap_or(0);
                     let total = ev.data.get("total_epochs").and_then(Value::as_u64).unwrap_or(tr.total_epochs as u64);
                     finish_run(tr, Phase::Idle);
-                    tr.note = Some(tf("train.paused_note", &[("epoch", &epoch), ("total", &total)]));
+                    tr.note = Some(Said::new(move || tf("train.paused_note", &[("epoch", &epoch), ("total", &total)])));
                     if tr.close == CloseDialog::Pausing {
                         tr.close = CloseDialog::Hidden;
                         tr.quit_requested = true;
@@ -519,7 +519,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     tr.close = CloseDialog::Hidden;
                     if code == "cancelled" {
                         finish_run(tr, Phase::Idle);
-                        tr.note = Some(t("train.cancelled"));
+                        tr.note = Some(Said::key("train.cancelled"));
                     } else {
                         finish_run(tr, Phase::Failed(message));
                     }
@@ -669,7 +669,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
     }
     out = out.child(card);
     if let Some(n) = &tr.note {
-        out = out.child(kit::notice(p, Tone::Accent, n));
+        out = out.child(kit::notice(p, Tone::Accent, &n.get()));
     }
 
     let can_train = sum.is_some_and(|x| level_ok(&x.level));
@@ -918,7 +918,7 @@ fn progress_view(tr: &TrainState, p: &Palette, name: &str) -> El {
             .child(kit::progress(p, tr.pct / 100.0))
             .child(metrics);
     if let Some(n) = &tr.note {
-        card = card.child(text(n.clone()).font(ty::CAPTION).color(p.text_dim));
+        card = card.child(text(n.get()).font(ty::CAPTION).color(p.text_dim));
     }
     if tr.pausing {
         card = card.child(text(t("train.pausing_help")).font(ty::CAPTION).color(p.text_dim).wrap());
@@ -978,7 +978,7 @@ fn paused_view(s: &AppState, p: &Palette, pz: &PausedTraining, name: &str) -> El
                 .child(stat(p, t("train.stat_when"), when.unwrap_or_else(|| "-".into()))),
         );
     if let Some(n) = &tr.note {
-        card = card.child(kit::notice(p, Tone::Accent, n));
+        card = card.child(kit::notice(p, Tone::Accent, &n.get()));
     }
     let mut actions = row().gap(10.0).center_y().justify_center().flex_wrap();
     if tr.confirm_discard {
@@ -1039,7 +1039,7 @@ pub fn close_overlay(s: &AppState, p: &Palette) -> Option<El> {
             .child(text(t("train.close_title")).font(ty::TITLE).color(p.text))
             .child(text(t("train.close_body")).font(ty::BODY).color(p.text_dim).wrap());
         if let Some(n) = &tr.close_note {
-            card = card.child(kit::notice(p, Tone::Warning, n));
+            card = card.child(kit::notice(p, Tone::Warning, &n.get()));
         }
         if !can_pause {
             card = card.child(text(t("train.close_no_pause")).font(ty::CAPTION).color(p.text_faint).wrap());
@@ -1228,7 +1228,7 @@ fn scene_pausing(s: &mut AppState) {
 fn scene_paused(s: &mut AppState) {
     base(s);
     paused_at(s, 115, false);
-    s.train.note = Some(tf("train.paused_note", &[("epoch", &115), ("total", &300)]));
+    s.train.note = Some(Said::new(|| tf("train.paused_note", &[("epoch", &115), ("total", &300)])));
 }
 fn scene_paused_loading(s: &mut AppState) {
     scene_paused(s);

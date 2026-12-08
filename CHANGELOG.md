@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **The release notes follow a language switch too:** the Updates window showed the notes in the language the app
+  started in until a restart. Player titles, recording notes, setup and training messages and the API port error now
+  change at once as well.
+
 ## 0.10.1
 
 * **Remove background noise from a recorded take:** a saved take has an **Original | No noise** switch next to **Play
