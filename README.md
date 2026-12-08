@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI of the last merged pull request"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-en.svg?label=downloads" alt="Downloads"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-en.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=website&message=hevlich.com%2Fmimvox&color=5faaf0" alt="website: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="docs/badges/website-en.svg" alt="website: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/windows-en-us.svg" alt="Download for Windows" height="48"></a>
@@ -36,8 +36,8 @@ on your computer: your recordings, your voice models and the generated speech ar
 Mimvox is free for personal use: no ads, no account, no telemetry. I build it alone, full time, and I have been looking
 for a job for six months. If Mimvox is useful to you, a donation helps me keep working on it.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="docs/badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="docs/badges/patreon.svg" alt="Patreon" height="28"></a>
 
 I am also open to work: Rust, Python and speech ML. If your team is hiring, write to me on
 [X](https://x.com/hevlichtaras).

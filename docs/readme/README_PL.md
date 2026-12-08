@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI ostatniego scalonego pull requesta"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-pl.svg?label=pobrania" alt="Pobrania"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-pl.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=strona&message=hevlich.com%2Fmimvox&color=5faaf0" alt="strona: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-pl.svg" alt="strona: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-pl-pl.svg" alt="Pobierz na Windows" height="48"></a>
@@ -36,8 +36,8 @@ twoim komputerze: twoje nagrania, modele głosu i wygenerowana mowa nigdy nie s�
 Mimvox jest darmowy do użytku osobistego: bez reklam, bez konta, bez telemetrii. Rozwijam go sam, na pełen etat, i od
 sześciu miesięcy szukam pracy. Jeśli Mimvox ci się przydaje, darowizna pomaga mi dalej nad nim pracować.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 Jestem też otwarty na ofertę pracy: Rust, Python i ML mowy. Jeśli twój zespół zatrudnia, napisz do mnie na
 [X](https://x.com/hevlichtaras).

@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI последнего влитого pull request"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-ru.svg?label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8" alt="Загрузки"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-ru.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=%D1%81%D0%B0%D0%B9%D1%82&message=hevlich.com%2Fmimvox&color=5faaf0" alt="сайт: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-ru.svg" alt="сайт: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-ru-ru.svg" alt="Скачать для Windows" height="48"></a>
@@ -37,8 +37,8 @@ Mimvox бесплатен для личного использования: бе
 полный рабочий день, и уже шесть месяцев ищу работу. Если Mimvox вам полезен, донат поможет мне продолжать над ним
 работать.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 Я также открыт к предложениям работы: Rust, Python и речевое ML. Если ваша команда ищет людей, напишите мне в
 [X](https://x.com/hevlichtaras).

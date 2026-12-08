@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI de la dernière pull request fusionnée"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-fr.svg?label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-fr.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=site%20web&message=hevlich.com%2Fmimvox&color=5faaf0" alt="site web: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-fr.svg" alt="site web: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-fr-fr.svg" alt="Télécharger pour Windows" height="48"></a>
@@ -37,8 +37,8 @@ votre ordinateur : vos enregistrements, vos modèles de voix et la parole géné
 Mimvox est gratuit pour un usage personnel : sans publicité, sans compte, sans télémétrie. Je le développe seul, à plein
 temps, et je cherche un emploi depuis six mois. Si Mimvox vous est utile, un don m'aide à continuer à y travailler.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 Je suis aussi ouvert à un emploi : Rust, Python et ML de la parole. Si votre équipe recrute, écrivez-moi sur
 [X](https://x.com/hevlichtaras).

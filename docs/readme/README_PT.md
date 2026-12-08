@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI do último pull request mesclado"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-pt.svg?label=downloads" alt="Downloads"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-pt.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=site&message=hevlich.com%2Fmimvox&color=5faaf0" alt="site: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-pt.svg" alt="site: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-pt-br.svg" alt="Baixar para Windows" height="48"></a>
@@ -37,8 +37,8 @@ gravações, seus modelos de voz e a fala gerada nunca são enviados para lugar 
 O Mimvox é gratuito para uso pessoal: sem anúncios, sem conta, sem telemetria. Desenvolvo-o sozinho, em tempo integral,
 e procuro emprego há seis meses. Se o Mimvox lhe é útil, uma doação ajuda-me a continuar a trabalhar nele.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 Também estou aberto a propostas de trabalho: Rust, Python e ML de fala. Se a sua equipa está a contratar, escreva-me no
 [X](https://x.com/hevlichtaras).

@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="Son birleştirilen pull request'in CI durumu"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-tr.svg?label=indirme" alt="İndirmeler"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-tr.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=web%20sitesi&message=hevlich.com%2Fmimvox&color=5faaf0" alt="web sitesi: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-tr.svg" alt="web sitesi: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-tr-tr.svg" alt="Windows için indir" height="48"></a>
@@ -37,8 +37,8 @@ Mimvox kişisel kullanım için ücretsizdir: reklam yok, hesap yok, telemetri y
 geliştiriyorum ve altı aydır iş arıyorum. Mimvox işinize yarıyorsa, bir bağış onun üzerinde çalışmaya devam etmeme
 yardım eder.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 İş tekliflerine de açığım: Rust, Python ve konuşma ML'i. Ekibiniz eleman arıyorsa bana [X](https://x.com/hevlichtaras)
 üzerinden yazın.

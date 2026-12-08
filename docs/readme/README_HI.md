@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="पिछले मर्ज हुए पुल रिक्वेस्ट का CI"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-hi.svg?label=downloads" alt="डाउनलोड"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-hi.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=website&message=hevlich.com%2Fmimvox&color=5faaf0" alt="website: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-hi.svg" alt="website: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-hi-in.svg" alt="Windows के लिए डाउनलोड करें" height="48"></a>
@@ -37,8 +37,8 @@ Mimvox निजी उपयोग के लिए मुफ़्त है: 
 हूँ, और छह महीने से नौकरी ढूँढ़ रहा हूँ। अगर Mimvox आपके काम आता है, तो दान से मुझे इस पर काम जारी रखने में मदद मिलती
 है।
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 मैं नौकरी के लिए भी उपलब्ध हूँ: Rust, Python और स्पीच ML। अगर आपकी टीम भर्ती कर रही है, तो मुझे
 [X](https://x.com/hevlichtaras) पर लिखें।

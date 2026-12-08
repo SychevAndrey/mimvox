@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="마지막으로 병합된 풀 리퀘스트의 CI"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-ko.svg?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C" alt="다운로드 수"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-ko.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=%EC%9B%B9%EC%82%AC%EC%9D%B4%ED%8A%B8&message=hevlich.com%2Fmimvox&color=5faaf0" alt="웹사이트: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-ko.svg" alt="웹사이트: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-ko-kr.svg" alt="Windows용 다운로드" height="48"></a>
@@ -30,8 +30,8 @@ Mimvox는 데스크톱 앱입니다. 이미 가지고 있는 녹음 파일을 �
 
 Mimvox는 개인 용도로 무료입니다. 광고도, 계정도, 원격 측정도 없습니다. 저는 혼자서 전업으로 개발하고 있으며, 여섯 달째 일자리를 찾고 있습니다. Mimvox가 쓸모 있다면 후원이 개발을 이어 가는 데 도움이 됩니다.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 일자리도 찾고 있습니다: Rust, Python, 음성 ML. 팀에서 채용 중이라면 [X](https://x.com/hevlichtaras)로 연락 주세요.
 

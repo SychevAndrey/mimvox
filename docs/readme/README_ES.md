@@ -7,7 +7,7 @@
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI del último pull request fusionado"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-es.svg?label=descargas" alt="Descargas"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-es.svg?label=sponsor" alt="Sponsor"></a>
-    <a href="https://hevlich.com/mimvox/"><img src="https://img.shields.io/static/v1?label=sitio%20web&message=hevlich.com%2Fmimvox&color=5faaf0" alt="sitio web: hevlich.com/mimvox"></a>
+    <a href="https://hevlich.com/mimvox/"><img src="../badges/website-es.svg" alt="sitio web: hevlich.com/mimvox"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-es-es.svg" alt="Descargar para Windows" height="48"></a>
@@ -37,8 +37,8 @@ modelos de voz y el habla generada nunca se suben a ninguna parte.
 Mimvox es gratis para uso personal: sin anuncios, sin cuenta, sin telemetría. Lo desarrollo solo, a tiempo completo, y
 llevo seis meses buscando trabajo. Si Mimvox te resulta útil, una donación me ayuda a seguir trabajando en él.
 
-<a href="https://github.com/sponsors/tarpetos"><img src="https://img.shields.io/badge/GitHub%20Sponsors-tarpetos-ea4aaa?logo=githubsponsors" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="https://img.shields.io/badge/Patreon-tarpetos-f96854?logo=patreon" alt="Patreon" height="28"></a>
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
 
 También estoy abierto a ofertas de trabajo: Rust, Python y ML de voz. Si tu equipo busca gente, escríbeme en
 [X](https://x.com/hevlichtaras).
