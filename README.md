@@ -49,14 +49,13 @@ one; without one they run on the processor, which works but is several times slo
 
 | System | NVIDIA GPU | AMD GPU | Apple GPU | Intel GPU | Processor only (Intel or AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Yes** (CUDA; developed on an RTX 4070) | Processor only (planned for 0.11.0) | n/a | Processor only (planned for 0.11.0) | Yes, slow |
+| **Windows** x64 | **Yes** (CUDA; developed on an RTX 4070) | **Yes** (ROCm, new; tested on an RX 9060 XT) | n/a | Processor only (planned for 0.11.0) | Yes, slow |
 | **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm, new; tested on an RX 9070 XT) | n/a | Processor only (planned for 0.11.0) | Yes, slow |
 | **macOS** Apple Silicon (M1 and later) | n/a | n/a | **Yes** (MPS; validated on a MacBook Pro with M5 Pro) | n/a | n/a |
 
-GPU support for AMD cards on Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) and for Intel Arc and Core
-Ultra graphics on Windows and Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) is planned for 0.11.0. It is
-tested by people who own these GPUs: if you have an Intel GPU, see
-[#233](https://github.com/tarpetos/mimvox/issues/233).
+GPU support for Intel Arc and Core Ultra graphics on Windows and Linux
+([#233](https://github.com/tarpetos/mimvox/issues/233)) is planned for 0.11.0. It is tested by people who own these
+GPUs: if you have an Intel GPU, see [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Intel Macs are not supported: the official PyTorch builds for them stopped at 2.2, and the speech engine needs 2.11 or
 newer. ARM64 Windows and Linux (Snapdragon laptops, ARM boards) are not built: their GPUs are not supported by
@@ -86,7 +85,7 @@ PyTorch, so everything would run on the processor, and nobody has tried them.
 
   So a laptop with a 4 GB card and 8 GB of RAM speaks with Chatterbox (and HolosTTS for Ukrainian); OmniVoice does
   not fit there (Windows gives one program about 3.1 GB of such a card).
-- **What was tried:** Windows 11 with an NVIDIA RTX 4070 (daily), Arch Linux with an AMD RX 9070 XT, macOS on a
+- **What was tried:** Windows 11 with an NVIDIA RTX 4070 (daily) and an AMD RX 9060 XT, Arch Linux with an AMD RX 9070 XT, macOS on a
   MacBook Pro with M5 Pro. Everything else is built for, but less tested: reports are welcome.
 
 ## Consent and legal: read this first
@@ -201,7 +200,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | | |
 | --- | --- |
 | **GPU** | **NVIDIA GPU with 8 GB of VRAM or more recommended** (Windows and Linux). It was developed and measured on an RTX 4070 with 12 GB. What each model takes is in [Platforms and hardware](#platforms-and-hardware). |
-| **AMD GPU** | **Linux only, new and less tested.** A Radeon card that the ROCm builds of PyTorch support (RDNA2 or newer is the safe choice), with 8 GB of VRAM or more. Setup finds it and installs the ROCm builds of PyTorch; a separate ROCm install is not needed. Your user needs access to `/dev/kfd` (the `render` and `video` groups). Tested on an RX 9070 XT. Windows with an AMD GPU uses the CPU. |
+| **AMD GPU** | **Linux and Windows, new and less tested.** A Radeon card that the ROCm builds of PyTorch support (RDNA2 or newer is the safe choice), with 8 GB of VRAM or more. Setup finds it and installs the ROCm builds of PyTorch; a separate ROCm install is not needed. On Linux, your user needs access to `/dev/kfd` (the `render` and `video` groups); on Windows, a current AMD Adrenalin driver with ROCm support is needed. Tested on an RX 9070 XT (Linux) and an RX 9060 XT (Windows 11). |
 | **macOS** | Apple Silicon through MPS, validated on a MacBook Pro with M5 Pro. Intel Macs are not supported. |
 | **Processor only** | Works, slowly: a short sentence takes about 1-4 minutes. about 12 GB of RAM for OmniVoice and 16 GB for VoxCPM2 (a guide, see the table); with 8 GB Chatterbox speaks (see [Platforms and hardware](#platforms-and-hardware)). |
 | **Disk space** | About **30 GB** for the runtime (speech engine ~9.3 GB with Whisper, OmniVoice ~3.3 GB, Applio/RVC ~12 GB: two Python environments with their own PyTorch, plus Whisper and the translation model for Edit ~4.5 GB, the music-removal model ~0.3 GB and the zero-shot voice converter for the native accent of untrained voices ~2 GB, `--no-zero-shot-vc` leaves it out), plus ~0.1 GB per voice. With an NVIDIA or AMD GPU setup also adds the better translation model for Edit (NLLB-200 1.3B, a 5.5 GB download kept as 2.7 GB; `--better-translation no` leaves it out), about **33 GB** in all. The voice-cloning models are OmniVoice, VoxCPM2 (6 GB) and Chatterbox (4.3 GB); at least one is installed, the other two are optional. Setup asks where to install (default: the local app data folder), shows the free space and refuses below 34 GB (40 GB with the better translation model, which needs room for the download while it is converted) unless `--force`; `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |

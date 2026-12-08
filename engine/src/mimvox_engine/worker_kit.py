@@ -40,6 +40,17 @@ NO_COMMIT = (
 )
 
 
+def disable_windows_miopen():
+    """On Windows ROCm, MIOpen JIT-compiles BatchNorm kernels via hiprtc against MSVC headers and fails with
+    ``miopenStatusUnknownError``; disabling cuDNN/MIOpen makes PyTorch use its precompiled ATen HIP kernels instead."""
+    if sys.platform != "win32":
+        return
+    torch = sys.modules.get("torch")
+    if torch is not None and getattr(getattr(torch, "version", None), "hip", None):
+        with contextlib.suppress(Exception):
+            torch.backends.cudnn.enabled = False
+
+
 def _cuda_torch(start=False):
     torch = sys.modules.get("torch")
     if torch is None:
@@ -56,6 +67,7 @@ def _cuda_torch(start=False):
 
 def gpu_fence(start=False):
     """Call it with ``start=True`` right before a model is first loaded onto the GPU. Returns the cap in GB."""
+    disable_windows_miopen()
     torch = _cuda_torch(start)
     if torch is None:
         return None
@@ -221,6 +233,7 @@ class Worker:
 
     def __init__(self, name, inp, out, ops, idle=()):
         _thread_lock_for_tqdm()
+        disable_windows_miopen()
         self.name = name
         self.inp, self.out = inp, out
         self.ops = dict(ops)
@@ -323,6 +336,7 @@ class Worker:
             fn = self.ops.get(req.get("op"))
             if fn is None:
                 raise OpError("bad_request", f"unknown op {req.get('op')!r}")
+            disable_windows_miopen()
             gpu_fence()
             result = fn(req)
             self.send({"id": rid, "ok": True, "result": result if isinstance(result, dict) else {}})

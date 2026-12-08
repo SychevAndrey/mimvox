@@ -73,9 +73,38 @@ APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
+TORCH_ROCM_WINDOWS_INDEX = "https://stable.repo.amd.com/rocm/whl-next/"
+TORCH_ROCM_WINDOWS_BUILD = "rocm10.0.0"
+TORCH_VERSION = "2.11.0"
 AMD_PCI_VENDOR = "0x1002"
 # Integrated Radeon GPUs report a small VRAM carve-out; below this the card is not used.
 AMD_MIN_VRAM_GB = 4.0
+AMD_WINDOWS_TARGETS = frozenset(
+    {
+        "gfx1010",
+        "gfx1011",
+        "gfx1012",
+        "gfx1030",
+        "gfx1031",
+        "gfx1032",
+        "gfx1033",
+        "gfx1034",
+        "gfx1035",
+        "gfx1036",
+        "gfx1100",
+        "gfx1101",
+        "gfx1102",
+        "gfx1103",
+        "gfx1150",
+        "gfx1151",
+        "gfx1152",
+        "gfx1153",
+        "gfx1200",
+        "gfx1201",
+        "gfx908",
+        "gfx90a",
+    }
+)
 APPLIO_PYTHON = "3.12"
 
 # Files that prove a download finished (relative to the repo they belong to).
@@ -802,7 +831,11 @@ def recorded_gpu(data_dir: Path) -> Gpu | None:
         device = tomllib.loads((data_dir / "runtime.toml").read_text(encoding="utf-8")).get("device", {})
         backend = str(device["backend"]).lower()
         return Gpu(
-            backend, str(device.get("name", "")), float(device.get("vram_gb", 0.0)), str(device.get("vendor", ""))
+            backend,
+            str(device.get("name", "")),
+            float(device.get("vram_gb", 0.0)),
+            str(device.get("vendor", "")),
+            str(device.get("arch", "")),
         )
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
@@ -929,6 +962,7 @@ class Gpu:
     name: str = ""
     vram_gb: float = 0.0
     vendor: str = ""  # nvidia | amd, for a cuda backend
+    arch: str = ""  # gfx target for modular ROCm wheels on Windows (e.g. "gfx1200")
 
     @property
     def build(self) -> str:
@@ -973,6 +1007,114 @@ def amd_gpu_name(dev: Path) -> str:
     except (OSError, subprocess.SubprocessError):
         pass
     return "AMD GPU"
+
+
+def _windows_amd_registry_vram() -> dict[str, float]:
+    """Dedicated VRAM (GiB) by lowercased Windows display adapter name, to separate dGPUs from Ryzen iGPUs."""
+    try:
+        import winreg
+    except ImportError:
+        return {}
+    found: dict[str, float] = {}
+    class_key = r"SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+    try:
+        root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, class_key)
+    except OSError:
+        return {}
+    with root:
+        i = 0
+        while True:
+            try:
+                subname = winreg.EnumKey(root, i)
+            except OSError:
+                break
+            i += 1
+            if not subname.isdigit():
+                continue
+            try:
+                with winreg.OpenKey(root, subname) as sub:
+                    match_id, _ = winreg.QueryValueEx(sub, "MatchingDeviceId")
+                    if "VEN_1002" not in str(match_id).upper():
+                        continue
+                    desc, _ = winreg.QueryValueEx(sub, "DriverDesc")
+                    raw_mem, _ = winreg.QueryValueEx(sub, "HardwareInformation.qwMemorySize")
+                    if isinstance(raw_mem, bytes):
+                        mem_bytes = int.from_bytes(raw_mem, "little")
+                    elif isinstance(raw_mem, int):
+                        mem_bytes = raw_mem
+                    else:
+                        continue
+                    key = str(desc).strip().lower()
+                    vram = mem_bytes / 2**30
+                    if key and vram > found.get(key, 0.0):
+                        found[key] = vram
+            except OSError:
+                continue
+    return found
+
+
+def _parse_clinfo_amd_gpus(text: str, reg_vram: Mapping[str, float]) -> Gpu | None:
+    """Pick the supported Windows AMD GPU with the most dedicated VRAM from ``clinfo`` output."""
+    best: tuple[float, str, str] | None = None
+    seen: set[tuple[str, str]] = set()
+    block: dict[str, str] = {}
+
+    def flush() -> None:
+        nonlocal best
+        if "CL_DEVICE_TYPE_GPU" not in block.get("Device Type", ""):
+            return
+        vendor_id = block.get("Vendor ID", "").lower()
+        vendor_name = block.get("Vendor", "").lower()
+        if "1002" not in vendor_id and "advanced micro devices" not in vendor_name:
+            return
+        arch = block.get("Name", "").strip().lower()
+        if arch not in AMD_WINDOWS_TARGETS:
+            return
+        board = block.get("Board name", "").strip() or "AMD GPU"
+        if (board, arch) in seen:
+            return
+        seen.add((board, arch))
+        try:
+            global_gb = int(block.get("Global memory size", "0").split()[0]) / 2**30
+        except (ValueError, IndexError):
+            global_gb = 0.0
+        vram = reg_vram.get(board.lower(), global_gb)
+        if vram >= AMD_MIN_VRAM_GB and (best is None or vram > best[0]):
+            best = (vram, board, arch)
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or ":" not in stripped:
+            continue
+        key, val = (p.strip() for p in stripped.split(":", 1))
+        if key == "Device Type":
+            flush()
+            block = {key: val}
+        elif block:
+            block[key] = val
+    flush()
+    if best is None:
+        return None
+    return Gpu("cuda", best[1], round(best[0], 1), "amd", best[2])
+
+
+def amd_gpu_windows() -> Gpu | None:
+    clinfo = shutil.which("clinfo")
+    if not clinfo:
+        return None
+    try:
+        out = subprocess.run(
+            [clinfo],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return _parse_clinfo_amd_gpus(out, _windows_amd_registry_vram())
 
 
 @dataclass
@@ -1267,7 +1409,7 @@ class Setup:
         self.gpu, cpu_chosen = self._choose_gpu()
         if self.gpu.build == "rocm":
             say(f"GPU backend: rocm ({self.gpu.name}, {self.gpu.vram_gb:.0f} GB; AMD support is new, see the README)")
-            if not os.access("/dev/kfd", os.R_OK | os.W_OK):
+            if self.plat == "linux" and not os.access("/dev/kfd", os.R_OK | os.W_OK):
                 warn(
                     "/dev/kfd is not accessible, so PyTorch cannot use the AMD GPU. Add your user to the 'render' "
                     "and 'video' groups (sudo usermod -aG render,video $USER), log in again and run setup again."
@@ -1337,6 +1479,8 @@ class Setup:
                 return Gpu("cuda", first[0].strip(), vram, "nvidia")
         if self.plat == "linux":
             return amd_gpu() or Gpu("cpu")
+        if self.plat == "windows":
+            return amd_gpu_windows() or Gpu("cpu")
         return Gpu("cpu")
 
     def free_gb(self) -> float:
@@ -1851,6 +1995,17 @@ class Setup:
         """unsafe-best-match: the PyTorch index also lists older copies of other packages (requests, numpy). The
         reinstall replaces a torch of another build: torch==2.11.0 also matches an installed 2.11.0+cpu."""
         args = ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
+        if self.gpu.build == "rocm" and self.plat == "windows":
+            target = self.gpu.arch or "all"
+            return [
+                *args,
+                f"torch[device-{target}]=={TORCH_VERSION}+{TORCH_ROCM_WINDOWS_BUILD}",
+                f"torchaudio=={TORCH_VERSION}+{TORCH_ROCM_WINDOWS_BUILD}",
+                "--extra-index-url",
+                TORCH_ROCM_WINDOWS_INDEX,
+                "--index-strategy",
+                "unsafe-best-match",
+            ]
         if self.gpu.build in ("cuda", "rocm"):
             index = TORCH_ROCM_INDEX if self.gpu.build == "rocm" else TORCH_CUDA_INDEX
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
@@ -2739,6 +2894,8 @@ class Setup:
             text += f'vendor = "{self.gpu.vendor}"\n'
         if self.gpu.vendor == "amd":
             text += f"name = {toml_str(self.gpu.name)}\nvram_gb = {self.gpu.vram_gb}\n"
+            if self.gpu.arch:
+                text += f"arch = {toml_str(self.gpu.arch)}\n"
         # What this runtime was set up for: the app asks for setup again when it needs a newer one.
         chosen = ", ".join(f'"{c}"' for c in COMPONENTS if c in self.components)
         text += f"\n[setup]\nruntime_version = {runtime_version()}\ncomponents = [{chosen}]\n"
@@ -2964,10 +3121,15 @@ class Setup:
         if self.gpu.build == "rocm" and not info["hip"]:
             return [f"{label}: torch {info['torch']} is not the ROCm build; run setup again to reinstall it."]
         if not wanted and self.gpu.build == "rocm":
+            hint = (
+                "check that your AMD Adrenalin driver supports ROCm on Windows"
+                if self.plat == "windows"
+                else "or /dev/kfd may be inaccessible"
+            )
             return [
                 (
                     f"{label}: the ROCm build of torch cannot use {self.gpu.name}. The card may be too old for these "
-                    "ROCm wheels, or /dev/kfd may be inaccessible; run setup with --cpu to use the CPU."
+                    f"ROCm wheels, {hint}; run setup with --cpu to use the CPU."
                 )
             ]
         if not wanted:

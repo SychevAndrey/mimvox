@@ -24,7 +24,7 @@ PLATFORMS = ("x86_64-manylinux_2_28", "x86_64-pc-windows-msvc", "aarch64-apple-d
 MACOS = ("13.0", "14.0")
 LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;+]+)")
 # Each torch build (CUDA, ROCm, CPU) pins its own GPU packages exactly.
-BUILD = re.compile(r"^(nvidia-|cuda-|triton$|pytorch-triton)")
+BUILD = re.compile(r"^(nvidia-|cuda-|triton$|pytorch-triton|rocm$|rocm-|amd-torch-)")
 
 
 def setup_module() -> types.ModuleType:

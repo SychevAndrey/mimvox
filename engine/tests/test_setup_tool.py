@@ -833,3 +833,61 @@ def test_macos_13_installs_everything_but_the_noise_removal_model(run_steps, cap
     monkeypatch.setattr(setup, "onnx_runs", lambda: False)
     assert run("omnivoice", {"denoise_model"}) == 0
     assert "missing" not in done_event(capsys.readouterr().out)
+
+
+def test_windows_amd_detection_picks_discrete_gpu_over_igpu():
+    clinfo = """
+  Platform Name:                 AMD Accelerated Parallel Processing
+  Device Type:                   CL_DEVICE_TYPE_GPU
+  Vendor ID:                     1002h
+  Board name:                    AMD Radeon RX 9060 XT
+  Global memory size:            17095983104
+  Name:                          gfx1200
+  Vendor:                        Advanced Micro Devices, Inc.
+  Device Type:                   CL_DEVICE_TYPE_GPU
+  Vendor ID:                     1002h
+  Board name:                    AMD Radeon(TM) Graphics
+  Global memory size:            12983435264
+  Name:                          gfx1036
+  Vendor:                        Advanced Micro Devices, Inc.
+"""
+    reg_vram = {"amd radeon rx 9060 xt": 15.92, "amd radeon(tm) graphics": 0.5}
+    gpu = setup._parse_clinfo_amd_gpus(clinfo, reg_vram)
+    assert gpu == setup.Gpu("cuda", "AMD Radeon RX 9060 XT", 15.9, "amd", "gfx1200")
+
+
+def test_windows_amd_detection_ignores_small_igpu_and_unknown_arch():
+    clinfo = """
+  Device Type:                   CL_DEVICE_TYPE_GPU
+  Vendor ID:                     1002h
+  Board name:                    AMD Radeon(TM) Graphics
+  Global memory size:            12983435264
+  Name:                          gfx1036
+  Device Type:                   CL_DEVICE_TYPE_GPU
+  Vendor ID:                     1002h
+  Board name:                    Old Radeon
+  Global memory size:            8589934592
+  Name:                          gfx803
+"""
+    assert setup._parse_clinfo_amd_gpus(clinfo, {"amd radeon(tm) graphics": 0.5}) is None
+
+
+def test_windows_rocm_torch_args_and_runtime_toml(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "location_file", lambda _plat: tmp_path / "location.toml")
+    win = make(tmp_path / "win", plat="windows")
+    win.gpu = setup.Gpu("cuda", "AMD Radeon RX 9060 XT", 15.9, "amd", "gfx1200")
+    win_args = win._torch_args()
+    assert f"torch[device-gfx1200]=={setup.TORCH_VERSION}+{setup.TORCH_ROCM_WINDOWS_BUILD}" in win_args
+    assert f"torchaudio=={setup.TORCH_VERSION}+{setup.TORCH_ROCM_WINDOWS_BUILD}" in win_args
+    assert setup.TORCH_ROCM_WINDOWS_INDEX in win_args
+
+    win.engine_python().parent.mkdir(parents=True, exist_ok=True)
+    win.engine_python().write_bytes(b"")
+    win.write_runtime_toml()
+    assert setup.recorded_gpu(win.data_dir) == win.gpu
+
+    lin = make(tmp_path / "lin", plat="linux")
+    lin.gpu = setup.Gpu("cuda", "AMD Radeon RX 9070 XT", 16.0, "amd")
+    lin_args = lin._torch_args()
+    assert setup.TORCH_ROCM_INDEX in lin_args
+    assert setup.TORCH_ROCM_WINDOWS_INDEX not in lin_args
