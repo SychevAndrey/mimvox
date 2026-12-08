@@ -52,9 +52,11 @@ ist (das Training einer Stimme dauert viele Stunden).
 
 | System | NVIDIA-GPU | AMD-GPU | Apple-GPU | Intel-GPU | Nur Prozessor (Intel oder AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ja** (CUDA; entwickelt auf einer RTX 4070) | Nur Prozessor | entfällt | Nur Prozessor | Ja, langsam |
-| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm, neu; getestet mit einer RX 9070 XT) | entfällt | Nur Prozessor | Ja, langsam |
+| **Windows** x64 | **Ja** (CUDA; entwickelt auf einer RTX 4070) | Nur Prozessor (geplant für 0.11.0) | entfällt | Nur Prozessor (geplant für 0.11.0) | Ja, langsam |
+| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm, neu; getestet mit einer RX 9070 XT) | entfällt | Nur Prozessor (geplant für 0.11.0) | Ja, langsam |
 | **macOS** Apple Silicon (M1 und neuer) | entfällt | entfällt | **Ja** (MPS; geprüft auf einem MacBook Pro mit M5 Pro) | entfällt | entfällt |
+
+GPU-Unterstützung für AMD-Karten unter Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) und für Intel-Arc- und Core-Ultra-Grafik unter Windows und Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) ist für 0.11.0 geplant. Getestet wird sie von Besitzern dieser GPUs: Wenn Sie eine Intel-GPU haben, siehe [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie endeten bei 2.2, und die Sprach-Engine
 braucht 2.11 oder neuer. Für Windows und Linux auf ARM64 (Snapdragon-Laptops, ARM-Boards) gibt es keine Builds: Ihre

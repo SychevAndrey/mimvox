@@ -51,9 +51,11 @@ y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonc
 
 | Système | GPU NVIDIA | GPU AMD | GPU Apple | GPU Intel | Processeur seul (Intel ou AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Oui** (CUDA ; développé sur une RTX 4070) | Processeur seul | s.o. | Processeur seul | Oui, lent |
-| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm, nouveau ; testé sur une RX 9070 XT) | s.o. | Processeur seul | Oui, lent |
+| **Windows** x64 | **Oui** (CUDA ; développé sur une RTX 4070) | Processeur seul (prévu pour la 0.11.0) | s.o. | Processeur seul (prévu pour la 0.11.0) | Oui, lent |
+| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm, nouveau ; testé sur une RX 9070 XT) | s.o. | Processeur seul (prévu pour la 0.11.0) | Oui, lent |
 | **macOS** Apple Silicon (M1 et ultérieurs) | s.o. | s.o. | **Oui** (MPS ; validé sur un MacBook Pro avec M5 Pro) | s.o. | s.o. |
+
+La prise en charge des cartes AMD sous Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) et des graphiques Intel Arc et Core Ultra sous Windows et Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) est prévue pour la 0.11.0. Elle est testée par des personnes qui possèdent ces GPU : si vous avez un GPU Intel, voir [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Les Mac Intel ne sont pas pris en charge : les builds officiels de PyTorch pour ces machines se sont arrêtés à la 2.2, et
 le moteur de parole exige la 2.11 ou plus récente. Windows et Linux ARM64 (portables Snapdragon, cartes ARM) ne sont pas

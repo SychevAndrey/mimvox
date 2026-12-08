@@ -49,9 +49,11 @@ karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wo
 
 | System | GPU NVIDIA | GPU AMD | GPU Apple | GPU Intel | Tylko procesor (Intel lub AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Tak** (CUDA; rozwijane na RTX 4070) | Tylko procesor | nie dotyczy | Tylko procesor | Tak, wolno |
-| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm, nowość; testowane na RX 9070 XT) | nie dotyczy | Tylko procesor | Tak, wolno |
+| **Windows** x64 | **Tak** (CUDA; rozwijane na RTX 4070) | Tylko procesor (planowane w 0.11.0) | nie dotyczy | Tylko procesor (planowane w 0.11.0) | Tak, wolno |
+| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm, nowość; testowane na RX 9070 XT) | nie dotyczy | Tylko procesor (planowane w 0.11.0) | Tak, wolno |
 | **macOS** Apple Silicon (M1 i nowsze) | nie dotyczy | nie dotyczy | **Tak** (MPS; sprawdzone na MacBooku Pro z M5 Pro) | nie dotyczy | nie dotyczy |
+
+Obsługa kart AMD w Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) oraz grafiki Intel Arc i Core Ultra w Windows i Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) jest planowana w 0.11.0. Testują ją posiadacze tych kart: jeśli masz kartę Intel, zajrzyj do [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Komputery Mac z procesorem Intel nie są obsługiwane: oficjalne wersje PyTorch dla nich zatrzymały się na 2.2, a silnik
 mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows i Linuksa na ARM64 (laptopy ze Snapdragonem, płytki ARM) nie

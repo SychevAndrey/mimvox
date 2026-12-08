@@ -51,9 +51,11 @@ una voz lleva muchas horas).
 
 | Sistema | GPU NVIDIA | GPU AMD | GPU Apple | GPU Intel | Solo procesador (Intel o AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Sí** (CUDA; desarrollado en una RTX 4070) | Solo procesador | n/d | Solo procesador | Sí, lento |
-| **Linux** x64 | **Sí** (CUDA) | **Sí** (ROCm, nuevo; probado en una RX 9070 XT) | n/d | Solo procesador | Sí, lento |
+| **Windows** x64 | **Sí** (CUDA; desarrollado en una RTX 4070) | Solo procesador (previsto para 0.11.0) | n/d | Solo procesador (previsto para 0.11.0) | Sí, lento |
+| **Linux** x64 | **Sí** (CUDA) | **Sí** (ROCm, nuevo; probado en una RX 9070 XT) | n/d | Solo procesador (previsto para 0.11.0) | Sí, lento |
 | **macOS** Apple Silicon (M1 y posteriores) | n/d | n/d | **Sí** (MPS; validado en un MacBook Pro con M5 Pro) | n/d | n/d |
+
+El soporte de GPU para tarjetas AMD en Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) y para los gráficos Intel Arc y Core Ultra en Windows y Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) está previsto para la 0.11.0. Lo prueban personas que tienen estas GPU: si tienes una GPU Intel, consulta [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Los Mac con Intel no son compatibles: las compilaciones oficiales de PyTorch para ellos se quedaron en la 2.2, y el
 motor de voz necesita la 2.11 o posterior. No se compila para Windows ni Linux en ARM64 (portátiles con Snapdragon,

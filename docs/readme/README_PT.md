@@ -51,9 +51,11 @@ horas).
 
 | Sistema | GPU NVIDIA | GPU AMD | GPU Apple | GPU Intel | Só processador (Intel ou AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Sim** (CUDA; desenvolvido em uma RTX 4070) | Só processador | n/d | Só processador | Sim, lento |
-| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm, novo; testado em uma RX 9070 XT) | n/d | Só processador | Sim, lento |
+| **Windows** x64 | **Sim** (CUDA; desenvolvido em uma RTX 4070) | Só processador (previsto para a 0.11.0) | n/d | Só processador (previsto para a 0.11.0) | Sim, lento |
+| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm, novo; testado em uma RX 9070 XT) | n/d | Só processador (previsto para a 0.11.0) | Sim, lento |
 | **macOS** Apple Silicon (M1 e posteriores) | n/d | n/d | **Sim** (MPS; validado em um MacBook Pro com M5 Pro) | n/d | n/d |
+
+O suporte de GPU para placas AMD no Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) e para os gráficos Intel Arc e Core Ultra no Windows e no Linux ([#233](https://github.com/tarpetos/mimvox/issues/233)) está previsto para a 0.11.0. Ele é testado por quem tem essas GPUs: se você tem uma GPU Intel, veja [#233](https://github.com/tarpetos/mimvox/issues/233).
 
 Macs com Intel não são suportados: os builds oficiais do PyTorch para eles pararam na 2.2, e o motor de fala precisa
 da 2.11 ou mais recente. Windows e Linux em ARM64 (notebooks com Snapdragon, placas ARM) não têm build: as GPUs deles

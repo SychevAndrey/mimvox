@@ -41,9 +41,11 @@ Mimvox가 실행되는 환경과 연산에 사용하는 하드웨어입니다. �
 
 | 시스템 | NVIDIA GPU | AMD GPU | Apple GPU | Intel GPU | CPU만(Intel 또는 AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **지원**(CUDA, RTX 4070에서 개발) | CPU만 | 해당 없음 | CPU만 | 지원, 느림 |
-| **Linux** x64 | **지원**(CUDA) | **지원**(ROCm, 새로 추가, RX 9070 XT에서 테스트) | 해당 없음 | CPU만 | 지원, 느림 |
+| **Windows** x64 | **지원**(CUDA, RTX 4070에서 개발) | CPU만(0.11.0에서 지원 예정) | 해당 없음 | CPU만(0.11.0에서 지원 예정) | 지원, 느림 |
+| **Linux** x64 | **지원**(CUDA) | **지원**(ROCm, 새로 추가, RX 9070 XT에서 테스트) | 해당 없음 | CPU만(0.11.0에서 지원 예정) | 지원, 느림 |
 | **macOS** Apple Silicon(M1 이상) | 해당 없음 | 해당 없음 | **지원**(MPS, M5 Pro 탑재 MacBook Pro에서 검증) | 해당 없음 | 해당 없음 |
+
+Windows의 AMD 그래픽카드([#204](https://github.com/tarpetos/mimvox/issues/204))와 Windows·Linux의 Intel Arc 및 Core Ultra 그래픽([#233](https://github.com/tarpetos/mimvox/issues/233))에 대한 GPU 지원은 0.11.0에서 예정되어 있습니다. 이 GPU를 가진 분들이 테스트합니다. Intel GPU가 있다면 [#233](https://github.com/tarpetos/mimvox/issues/233)를 확인해 주세요.
 
 Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows와 Linux(Snapdragon 노트북, ARM 보드)용으로는 빌드하지 않습니다. 이들의 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다.
 

@@ -50,9 +50,11 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 
 | Sistem | NVIDIA GPU | AMD GPU | Apple GPU | Intel GPU | Yalnızca işlemci (Intel veya AMD) |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Evet** (CUDA; bir RTX 4070 üzerinde geliştirildi) | Yalnızca işlemci | geçerli değil | Yalnızca işlemci | Evet, yavaş |
-| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm, yeni; bir RX 9070 XT üzerinde test edildi) | geçerli değil | Yalnızca işlemci | Evet, yavaş |
+| **Windows** x64 | **Evet** (CUDA; bir RTX 4070 üzerinde geliştirildi) | Yalnızca işlemci (0.11.0 için planlandı) | geçerli değil | Yalnızca işlemci (0.11.0 için planlandı) | Evet, yavaş |
+| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm, yeni; bir RX 9070 XT üzerinde test edildi) | geçerli değil | Yalnızca işlemci (0.11.0 için planlandı) | Evet, yavaş |
 | **macOS** Apple Silicon (M1 ve sonrası) | geçerli değil | geçerli değil | **Evet** (MPS; M5 Pro'lu bir MacBook Pro üzerinde doğrulandı) | geçerli değil | geçerli değil |
+
+Windows'ta AMD kartları ([#204](https://github.com/tarpetos/mimvox/issues/204)) ve Windows ile Linux'ta Intel Arc ve Core Ultra grafikleri ([#233](https://github.com/tarpetos/mimvox/issues/233)) için GPU desteği 0.11.0 için planlandı. Bu GPU'lara sahip kişiler tarafından test ediliyor: Intel GPU'nuz varsa [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasına bakın.
 
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
 yenisini gerektiriyor. ARM64 Windows ve Linux (Snapdragon dizüstü bilgisayarlar, ARM kartlar) için derleme yapılmıyor:

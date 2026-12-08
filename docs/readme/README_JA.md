@@ -41,9 +41,11 @@ Mimvox が動作する環境と、何で計算するかを示します。音声�
 
 | システム | NVIDIA GPU | AMD GPU | Apple GPU | Intel GPU | CPU のみ（Intel または AMD） |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **対応**（CUDA、RTX 4070 で開発） | CPU のみ | 対象外 | CPU のみ | 対応（低速） |
-| **Linux** x64 | **対応**（CUDA） | **対応**（ROCm、新しく対応、RX 9070 XT でテスト済み） | 対象外 | CPU のみ | 対応（低速） |
+| **Windows** x64 | **対応**（CUDA、RTX 4070 で開発） | CPU のみ（0.11.0 で対応予定） | 対象外 | CPU のみ（0.11.0 で対応予定） | 対応（低速） |
+| **Linux** x64 | **対応**（CUDA） | **対応**（ROCm、新しく対応、RX 9070 XT でテスト済み） | 対象外 | CPU のみ（0.11.0 で対応予定） | 対応（低速） |
 | **macOS** Apple Silicon（M1 以降） | 対象外 | 対象外 | **対応**（MPS、M5 Pro 搭載の MacBook Pro で検証済み） | 対象外 | 対象外 |
+
+Windows の AMD カード（[#204](https://github.com/tarpetos/mimvox/issues/204)）と、Windows・Linux の Intel Arc および Core Ultra グラフィックス（[#233](https://github.com/tarpetos/mimvox/issues/233)）の GPU 対応は 0.11.0 で予定しています。これらの GPU をお持ちの方にテストしていただいています。Intel GPU をお持ちの方は [#233](https://github.com/tarpetos/mimvox/issues/233) をご覧ください。
 
 Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビルドは 2.2 で終了しており、音声エンジンには 2.11 以降が必要です。ARM64 版の Windows と Linux（Snapdragon 搭載ノート PC、ARM ボード）向けにはビルドしていません。これらの GPU は PyTorch でサポートされていないため、すべてが CPU で実行されることになり、しかも誰も試していません。
 

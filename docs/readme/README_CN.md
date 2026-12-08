@@ -41,9 +41,11 @@ Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受�
 
 | 系统 | NVIDIA 显卡 | AMD 显卡 | Apple GPU | Intel 显卡 | 仅处理器（Intel 或 AMD） |
 | --- | --- | --- | --- | --- | --- |
-| **Windows** x64 | **支持**（CUDA；在 RTX 4070 上开发） | 仅处理器 | 不适用 | 仅处理器 | 支持，较慢 |
-| **Linux** x64 | **支持**（CUDA） | **支持**（ROCm，新增；在 RX 9070 XT 上测试） | 不适用 | 仅处理器 | 支持，较慢 |
+| **Windows** x64 | **支持**（CUDA；在 RTX 4070 上开发） | 仅处理器（计划在 0.11.0 支持） | 不适用 | 仅处理器（计划在 0.11.0 支持） | 支持，较慢 |
+| **Linux** x64 | **支持**（CUDA） | **支持**（ROCm，新增；在 RX 9070 XT 上测试） | 不适用 | 仅处理器（计划在 0.11.0 支持） | 支持，较慢 |
 | **macOS** Apple Silicon（M1 及更新） | 不适用 | 不适用 | **支持**（MPS；在搭载 M5 Pro 的 MacBook Pro 上验证） | 不适用 | 不适用 |
+
+Windows 上的 AMD 显卡（[#204](https://github.com/tarpetos/mimvox/issues/204)）以及 Windows 和 Linux 上的 Intel Arc 与 Core Ultra 显卡（[#233](https://github.com/tarpetos/mimvox/issues/233)）的 GPU 支持计划在 0.11.0 推出。由拥有这些 GPU 的用户进行测试：如果你有 Intel GPU，请查看 [#233](https://github.com/tarpetos/mimvox/issues/233)。
 
 不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows 和 Linux（Snapdragon 笔记本、ARM 开发板）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。
 
